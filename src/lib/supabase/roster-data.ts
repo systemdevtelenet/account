@@ -1,4 +1,5 @@
 import "server-only";
+import type { WorkforceScope } from "../workforce-scope";
 
 type SupabaseAccount = {
   account_id: number;
@@ -87,7 +88,7 @@ function rosterStatus(statusName: string | undefined): AccountRosterRecord["stat
 }
 
 /** Reads the current account roster from the existing Supabase tables. */
-export async function getAccountRoster(accountSlug: string) {
+export async function getAccountRoster(accountSlug: string, scope?: WorkforceScope) {
   const accountCode = accountSlug.toLowerCase() === "flex" ? "FLEXAR" : accountSlug;
   const accounts = await selectRows<SupabaseAccount>("accounts", {
     select: "account_id,account_code,account_name",
@@ -95,8 +96,9 @@ export async function getAccountRoster(accountSlug: string) {
     order: "account_id.asc",
   });
   const account = accounts.find((candidate) =>
-    normalize(candidate.account_code) === normalize(accountCode) ||
-    normalize(candidate.account_name) === normalize(accountSlug),
+    (normalize(candidate.account_code) === normalize(accountCode) ||
+      normalize(candidate.account_name) === normalize(accountSlug)) &&
+    (!scope || scope.accounts.some(({ accountCode: managedCode }) => normalize(managedCode) === normalize(candidate.account_code))),
   );
 
   if (!account) return { accountId: null, accountName: null, employees: [] as AccountRosterRecord[], positions: [] as SupabasePosition[] };
@@ -111,7 +113,13 @@ export async function getAccountRoster(accountSlug: string) {
   const currentAssignments = assignments.filter((assignment) =>
     !assignment.effective_from || Date.parse(assignment.effective_from) <= now,
   );
-  const employeeIds = [...new Set(currentAssignments.map(({ employee_id }) => employee_id))];
+  const accountScope = scope?.accounts.find(({ accountCode: managedCode }) =>
+    normalize(managedCode) === normalize(account.account_code),
+  );
+  const allowedEmployeeIds = scope ? new Set(accountScope?.employeeIds ?? []) : null;
+  const employeeIds = [...new Set(currentAssignments
+    .map(({ employee_id }) => employee_id)
+    .filter((employeeId) => !allowedEmployeeIds || allowedEmployeeIds.has(employeeId)))];
 
   if (employeeIds.length === 0) {
     return { accountId: account.account_id, accountName: account.account_name, employees: [] as AccountRosterRecord[], positions: [] as SupabasePosition[] };

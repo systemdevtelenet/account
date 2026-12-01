@@ -3,6 +3,7 @@ import "server-only";
 import { createSupabaseAdminClient } from "./admin";
 import { getAccountRoutes } from "../workforce-routes";
 import { normalizeWorkforceAnchor, parseWorkforceAnchor, type WorkforcePeriod } from "../workforce-chart-range";
+import type { WorkforceScope } from "../workforce-scope";
 
 export type { WorkforcePeriod } from "../workforce-chart-range";
 
@@ -24,11 +25,13 @@ export type WorkforceSummary = {
   movements: WorkforceMovement[];
 };
 
-export type DashboardWorkforceSummary = WorkforceSummary & {
+export type SeparationAnalysisSummary = {
   annualExitCount: number | null;
   quarterlyExits: Array<{ quarter: number; count: number | null; change: number | null; topReason: string | null }>;
   annualSeparationReasons: Array<{ label: string; count: number }>;
 };
+
+export type DashboardWorkforceSummary = WorkforceSummary & SeparationAnalysisSummary;
 
 export type WorkforceAccount = {
   accountId: number;
@@ -48,7 +51,7 @@ export type WorkforceEmployee = {
   status: string;
 };
 
-export type AccountWorkforceOverview = WorkforceSummary & {
+export type AccountWorkforceOverview = WorkforceSummary & SeparationAnalysisSummary & {
   accountName: string;
   employees: WorkforceEmployee[];
 };
@@ -92,6 +95,55 @@ function isCountedExit(event: SeparationRow, accountId: number | null) {
 
 function reasonLabel(reason: string | null) {
   return (reason?.trim() || "Unspecified").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function getSeparationAnalysis(
+  yearSeparations: SeparationRow[],
+  reportingDate: Date,
+  historyAvailable: boolean,
+): SeparationAnalysisSummary {
+  const annualSeparationReasons = [...yearSeparations.reduce((counts, event) => {
+    const label = reasonLabel(event.reason);
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+    return counts;
+  }, new Map<string, number>())]
+    .map(([label, count]) => ({ label, count }))
+    .sort((left, right) => right.count - left.count);
+
+  const year = reportingDate.getUTCFullYear();
+  const quarterCounts = Array.from({ length: 4 }, (_, index) => {
+    const quarter = index + 1;
+    const start = new Date(Date.UTC(year, index * 3, 1));
+    const end = new Date(Date.UTC(year, (index + 1) * 3, 1));
+    let count = 0;
+    const reasons = new Map<string, number>();
+    for (const event of yearSeparations) {
+      if (!event.separation_date) continue;
+      const date = new Date(`${event.separation_date.slice(0, 10)}T00:00:00Z`);
+      if (date < start || date >= end || date > reportingDate) continue;
+      count += 1;
+      const label = reasonLabel(event.reason);
+      reasons.set(label, (reasons.get(label) ?? 0) + 1);
+    }
+    return {
+      quarter,
+      count: historyAvailable ? count : null,
+      topReason: [...reasons].sort((left, right) => right[1] - left[1])[0]?.[0] ?? null,
+    };
+  });
+
+  const quarterlyExits = quarterCounts.map((item, index) => ({
+    ...item,
+    change: index > 0 && item.count !== null && quarterCounts[index - 1].count !== null
+      ? item.count - quarterCounts[index - 1].count!
+      : null,
+  }));
+
+  return {
+    annualExitCount: historyAvailable ? yearSeparations.length : null,
+    quarterlyExits,
+    annualSeparationReasons,
+  };
 }
 
 type SelectPage<T> = (
@@ -356,8 +408,35 @@ async function readWorkforceRows() {
   };
 }
 
-export async function getDashboardWorkforce(period: WorkforcePeriod, chartAnchor?: string | null) {
-  const rows = await readWorkforceRows();
+function applyWorkforceScope<T extends Awaited<ReturnType<typeof readWorkforceRows>>>(
+  rows: T,
+  scope?: WorkforceScope,
+): T {
+  if (!scope) return rows;
+
+  const allowedAccounts = new Map(scope.accounts.map((account) => [normalize(account.accountCode), new Set(account.employeeIds)]));
+  const accounts = rows.accounts.filter((account) => allowedAccounts.has(normalize(account.account_code)));
+  const memberIdsByAccountId = new Map(accounts.map((account) => [
+    account.account_id,
+    allowedAccounts.get(normalize(account.account_code))!,
+  ]));
+  const allowedEmployeeIds = new Set([...memberIdsByAccountId.values()].flatMap((memberIds) => [...memberIds]));
+
+  return {
+    ...rows,
+    accounts,
+    employees: rows.employees.filter((employee) => allowedEmployeeIds.has(employee.id)),
+    assignments: rows.assignments.filter((assignment) =>
+      memberIdsByAccountId.get(assignment.account_id ?? -1)?.has(assignment.employee_id) ?? false,
+    ),
+    separations: rows.separations.filter((event) =>
+      event.employee_id !== null && allowedEmployeeIds.has(event.employee_id),
+    ),
+  };
+}
+
+export async function getDashboardWorkforce(period: WorkforcePeriod, chartAnchor?: string | null, scope?: WorkforceScope) {
+  const rows = applyWorkforceScope(await readWorkforceRows(), scope);
   const now = new Date();
   const reportingDate = getReportingDate();
   const activeAccountIds = new Set(rows.accounts.map(({ account_id }) => account_id));
@@ -365,7 +444,13 @@ export async function getDashboardWorkforce(period: WorkforcePeriod, chartAnchor
   const currentAssignments = activeAccountAssignments.filter((assignment) => isCurrentAssignment(assignment, now));
   const summary = getSummary(rows.employees, currentAssignments, rows.separations, rows.statusNames, null, period, reportingDate, activeAccountAssignments, chartAnchor, rows.offboardingHistoryAvailable);
   const accounts: WorkforceAccount[] = rows.accounts.map((account) => {
-    const accountSummary = getSummary(rows.employees, currentAssignments, rows.separations, rows.statusNames, account.account_id, period, reportingDate, undefined, undefined, rows.offboardingHistoryAvailable);
+    const accountEmployeeIds = scope?.accounts.find(({ accountCode }) =>
+      normalize(accountCode) === normalize(account.account_code),
+    )?.employeeIds;
+    const accountSeparations = accountEmployeeIds
+      ? rows.separations.filter((event) => event.employee_id !== null && accountEmployeeIds.includes(event.employee_id))
+      : rows.separations;
+    const accountSummary = getSummary(rows.employees, currentAssignments, accountSeparations, rows.statusNames, account.account_id, period, reportingDate, undefined, undefined, rows.offboardingHistoryAvailable);
     return {
       accountId: account.account_id,
       accountCode: account.account_code,
@@ -381,56 +466,39 @@ export async function getDashboardWorkforce(period: WorkforcePeriod, chartAnchor
   const yearSeparations = rows.separations.filter((event) =>
     isCountedExit(event, null) && event.separation_date?.slice(0, 4) === String(year) && event.separation_date.slice(0, 10) <= reportingDate.toISOString().slice(0, 10),
   );
-  const annualSeparationReasons = [...yearSeparations.reduce((counts, event) => {
-    const label = reasonLabel(event.reason);
-    counts.set(label, (counts.get(label) ?? 0) + 1);
-    return counts;
-  }, new Map<string, number>())]
-    .map(([label, count]) => ({ label, count }))
-    .sort((left, right) => right.count - left.count);
-  const quarterCounts = Array.from({ length: 4 }, (_, index) => {
-    const quarter = index + 1;
-    const start = new Date(Date.UTC(year, index * 3, 1));
-    const end = new Date(Date.UTC(year, (index + 1) * 3, 1));
-    let count = 0;
-    const reasons = new Map<string, number>();
-    for (const event of yearSeparations) {
-      if (!event.separation_date) continue;
-      const date = new Date(`${event.separation_date.slice(0, 10)}T00:00:00Z`);
-      if (date < start || date >= end || date > reportingDate) continue;
-      count += 1;
-      const label = reasonLabel(event.reason);
-      reasons.set(label, (reasons.get(label) ?? 0) + 1);
-    }
-    return { quarter, count: rows.offboardingHistoryAvailable ? count : null, topReason: [...reasons].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null };
-  });
-  const quarterlyExits = quarterCounts.map((item, index) => ({
-    ...item,
-    change: index > 0 && item.count !== null && quarterCounts[index - 1].count !== null
-      ? item.count - quarterCounts[index - 1].count!
-      : null,
-  }));
+  const separationAnalysis = getSeparationAnalysis(yearSeparations, reportingDate, rows.offboardingHistoryAvailable);
 
   return {
     ...summary,
-    annualExitCount: rows.offboardingHistoryAvailable ? yearSeparations.length : null,
-    quarterlyExits,
-    annualSeparationReasons,
+    ...separationAnalysis,
     accounts,
   };
 }
 
-export async function getAccountWorkforce(accountCode: string, period: WorkforcePeriod, chartAnchor?: string | null): Promise<AccountWorkforceOverview | null> {
-  const rows = await readWorkforceRows();
+export async function getAccountWorkforce(accountCode: string, period: WorkforcePeriod, chartAnchor?: string | null, scope?: WorkforceScope): Promise<AccountWorkforceOverview | null> {
+  const rows = applyWorkforceScope(await readWorkforceRows(), scope);
   const normalizedCode = normalize(accountCode);
   const account = rows.accounts.find((candidate) => normalize(candidate.account_code) === normalizedCode);
   if (!account) return null;
 
   const assignments = rows.assignments.filter((assignment) => assignment.account_id === account.account_id);
+  const accountEmployeeIds = scope?.accounts.find(({ accountCode: managedCode }) =>
+    normalize(managedCode) === normalize(account.account_code),
+  )?.employeeIds;
+  const accountSeparations = accountEmployeeIds
+    ? rows.separations.filter((event) => event.employee_id !== null && accountEmployeeIds.includes(event.employee_id))
+    : rows.separations;
   const now = new Date();
   const reportingDate = getReportingDate();
+  const year = reportingDate.getUTCFullYear();
+  const yearSeparations = accountSeparations.filter((event) =>
+    event.exit_scope === "company" && event.from_account_id === account.account_id &&
+    event.separation_date?.slice(0, 4) === String(year) &&
+    event.separation_date.slice(0, 10) <= reportingDate.toISOString().slice(0, 10),
+  );
+  const separationAnalysis = getSeparationAnalysis(yearSeparations, reportingDate, rows.offboardingHistoryAvailable);
   const currentAssignments = assignments.filter((assignment) => isCurrentAssignment(assignment, now));
-  const summary = getSummary(rows.employees, currentAssignments, rows.separations, rows.statusNames, account.account_id, period, reportingDate, assignments, chartAnchor, rows.offboardingHistoryAvailable);
+  const summary = getSummary(rows.employees, currentAssignments, accountSeparations, rows.statusNames, account.account_id, period, reportingDate, assignments, chartAnchor, rows.offboardingHistoryAvailable);
   const currentEmployeeIds = new Set(currentAssignments.map(({ employee_id }) => employee_id));
   const employees = rows.employees
     .filter((employee) => currentEmployeeIds.has(employee.id))
@@ -446,5 +514,5 @@ export async function getAccountWorkforce(accountCode: string, period: Workforce
     })
     .sort((left, right) => left.employeeName.localeCompare(right.employeeName));
 
-  return { ...summary, accountName: account.account_name || account.account_code, employees };
+  return { ...summary, ...separationAnalysis, accountName: account.account_name || account.account_code, employees };
 }

@@ -181,14 +181,14 @@ export default function AccountDashboardPage({
                   View All <ArrowRight size={14} />
                 </button>
               </div>
-              <label className="mt-4 flex h-8 items-center gap-2 rounded-lg border border-[var(--color-rule-soft-3)] px-2 text-[10px] text-[var(--color-muted-dim-7)]">
-                <Search size={14} />
+              <label className="account-roster-search-field mt-4 flex h-8 min-w-0 items-center gap-2 rounded-lg border border-[var(--color-rule-soft-3)] px-2 text-[10px] text-[var(--color-muted-dim-7)]">
+                <Search size={14} className="shrink-0" />
                 <input
                   aria-label="Search employee name or ID"
                   placeholder="Search employee name or ID..."
                   value={employeeQuery}
                   onChange={(event) => setEmployeeQuery(event.target.value)}
-                  className="w-full bg-transparent outline-none"
+                  className="account-roster-search min-w-0 flex-1 bg-transparent outline-none"
                 />
               </label>
               <div className="account-table mt-2 overflow-hidden rounded-lg border border-[var(--color-rule-soft-3)]">

@@ -21,7 +21,8 @@ export async function GET(
     // Load workforce data for the requested period and optional anchor date.
     const url = new URL(request.url);
     const period = parseWorkforcePeriod(url.searchParams.get("period"));
-    const data = await getAccountWorkforce(accountId, period, url.searchParams.get("anchor"));
+    const scope = access.actor.role === "team-lead" ? access.actor.workforceScope : undefined;
+    const data = await getAccountWorkforce(accountId, period, url.searchParams.get("anchor"), scope);
     if (!data) {
       return Response.json({ error: "No matching database account was found." }, { status: 404 });
     }

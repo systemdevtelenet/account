@@ -1,5 +1,39 @@
 [
  {
+  "date": "2026-12-02",
+  "mode": "redesign",
+  "depth": "polish",
+  "scope": "app",
+  "theme": "brand",
+  "shape": "app screen",
+  "axes": "CTNP blue, Geist, deeper slate dark palette",
+  "hero": "kept",
+  "nav": "kept",
+  "footer": "kept",
+  "imagery": "none; live workforce and account data",
+  "entry": "dashboard dark mode",
+  "fingerprint": [
+   "app screen",
+   "top bar + left rail",
+   "left-biased",
+   "workforce dashboard",
+   "light/dark",
+   "live data"
+  ],
+  "sections": [
+   "workforce metrics",
+   "onboarding and offboarding chart",
+   "quarterly exits and separation reasons",
+   "account grid"
+  ],
+  "signature": "live workforce data on a clearer dark surface ladder",
+  "photos": [],
+  "waived": [
+   "F4: compact header utility controls are secondary actions, not competing primary actions"
+  ],
+  "prompt": "enhance dark mode with Hallmark"
+ },
+ {
   "date": "2026-11-26",
   "mode": "redesign",
   "depth": "polish",

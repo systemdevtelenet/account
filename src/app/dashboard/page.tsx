@@ -1,10 +1,10 @@
 import { cookies } from "next/headers";
 import Dashboard from "../../features/dashboard/Dashboard";
-import { requireAdminDashboard } from "../../lib/auth/access";
+import { requireDashboardHome } from "../../lib/auth/access";
 
 export default async function DashboardPage() {
   // Enforce dashboard access on the server before reading or rendering its data.
-  await requireAdminDashboard();
+  await requireDashboardHome();
   const cookieStore = await cookies();
   // Seed the first render with the saved theme to avoid a light/dark flash.
   // Any value other than "dark" uses the default light theme.

@@ -199,12 +199,6 @@ export default function Header({ initialDarkMode = false }: HeaderProps) {
             />
             <button
               type="button"
-              className={`block bg-transparent py-1 text-[13px] ${darkMode ? "text-[var(--color-ink-dark)]" : "text-[var(--color-ink-menu)]"}`}
-            >
-              Account settings
-            </button>
-            <button
-              type="button"
               onClick={handleSignOut}
               className={`block bg-transparent py-1 text-[13px] ${darkMode ? "text-[var(--color-ink-dark)]" : "text-[var(--color-ink-menu)]"}`}
             >

@@ -23,7 +23,7 @@ const metrics = [
   { label: "Currently assigned", field: "totalEmployees" as const, icon: Users },
   { label: "Active employees", field: "activeEmployees" as const, icon: UserRoundCheck },
   { label: "Employees on leave", field: "employeesOnLeave" as const, icon: CalendarDays },
-  { label: "Recorded exits this year", field: "annualExitCount" as const, icon: UserRoundX },
+  { label: "Attrition rate this year", field: "annualExitCount" as const, icon: UserRoundX },
 ];
 
 const panel = "dashboard-analytics-panel min-w-0 rounded-xl border p-4 sm:p-5";
@@ -40,15 +40,6 @@ export default function WorkforceOverview({
 }: Props) {
   return (
     <div className="w-full" aria-busy={loading}>
-      <header className="mb-5">
-        <h2 id="workforce-analytics-heading" className="text-xl font-bold sm:text-[23px]">
-          Workforce analytics
-        </h2>
-        <p className="dashboard-analytics-muted mt-1 text-[13px]">
-          Current roster and recorded employee movement
-        </p>
-      </header>
-
       {error && !data && (
         <p role="alert" className="mb-4 rounded-lg border border-red-300 px-4 py-3 text-sm text-red-700">
           Workforce data could not be loaded. {error}
@@ -58,9 +49,13 @@ export default function WorkforceOverview({
       <div className="dashboard-metrics mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4 md:gap-4">
         {metrics.map((metric) => {
           const value = data?.[metric.field];
-          const formattedValue = value == null
-            ? "Unavailable"
-            : value.toLocaleString();
+          const formattedValue = metric.field === "annualExitCount"
+            ? value == null || !data?.totalEmployees
+              ? "Unavailable"
+              : `${((value / data.totalEmployees) * 100).toFixed(1)}%`
+            : value == null
+              ? "Unavailable"
+              : value.toLocaleString();
 
           return (
             <article

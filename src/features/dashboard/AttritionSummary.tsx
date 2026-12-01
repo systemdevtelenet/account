@@ -1,12 +1,20 @@
 "use client";
 
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-import type { DashboardWorkforceSummary } from "../../lib/supabase/workforce-data";
+import type { SeparationAnalysisSummary } from "../../lib/supabase/workforce-data";
 
 const COLORS = ["var(--color-chart-1)", "var(--color-chart-2)", "var(--color-chart-3)", "var(--color-chart-4)", "var(--color-chart-5)", "var(--color-chart-6)"];
 const panel = "dashboard-analytics-panel min-w-0 rounded-xl border p-4 sm:p-5";
 
-export default function AttritionSummary({ data, loading }: { data: DashboardWorkforceSummary | null; loading: boolean }) {
+export default function AttritionSummary({
+  data,
+  loading,
+  showDriverCards = false,
+}: {
+  data: SeparationAnalysisSummary | null;
+  loading: boolean;
+  showDriverCards?: boolean;
+}) {
   const reasons = data?.annualSeparationReasons ?? [];
   const total = reasons.reduce((sum, reason) => sum + reason.count, 0);
   const ranked = reasons.map((reason, index) => ({
@@ -15,9 +23,40 @@ export default function AttritionSummary({ data, loading }: { data: DashboardWor
     color: COLORS[index % COLORS.length],
   }));
   const quarterNames = ["Q1 (Jan - Mar)", "Q2 (Apr - Jun)", "Q3 (Jul - Sep)", "Q4 (Oct - Dec)"];
+  const primaryDriver = ranked[0];
+  const secondaryDriver = ranked[1];
 
   return (
     <div className="mt-4 grid gap-4">
+      {showDriverCards && (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <article className="dashboard-analytics-panel min-w-0 rounded-xl border p-4 sm:p-5" style={{ backgroundColor: "var(--color-dashboard-hero)", borderColor: "color-mix(in srgb, var(--color-dashboard-hero-ink) 22%, transparent)" }}>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: "var(--color-hero-soft-ink)" }}>Total period exits</p>
+            <p className="mt-2 text-4xl font-bold leading-none tracking-tight tabular-nums" style={{ color: "var(--color-dashboard-hero-ink)" }}>
+              {data ? total.toLocaleString() : loading ? "—" : "Unavailable"}
+            </p>
+          </article>
+          <article className="dashboard-analytics-panel min-w-0 rounded-xl border p-4 sm:p-5" style={{ backgroundColor: "var(--color-dashboard-hero)", borderColor: "color-mix(in srgb, var(--color-dashboard-hero-ink) 22%, transparent)" }}>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: "var(--color-hero-soft-ink)" }}>Primary separation driver (#1)</p>
+            <p className="mt-2 truncate text-[22px] font-bold leading-tight tracking-tight" style={{ color: "var(--color-dashboard-hero-ink)" }}>
+              {primaryDriver ? `#1 ${primaryDriver.label.toUpperCase()}` : loading ? "Loading…" : "No recorded driver"}
+            </p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-hero-soft-ink)" }}>
+              {primaryDriver ? `${primaryDriver.count.toLocaleString()} Exits (${primaryDriver.share.toFixed(2)}%)` : "—"}
+            </p>
+          </article>
+          <article className="dashboard-analytics-panel min-w-0 rounded-xl border p-4 sm:p-5" style={{ backgroundColor: "var(--color-dashboard-hero)", borderColor: "color-mix(in srgb, var(--color-dashboard-hero-ink) 22%, transparent)" }}>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: "var(--color-hero-soft-ink)" }}>Secondary driver (#2)</p>
+            <p className="mt-2 truncate text-[22px] font-bold leading-tight tracking-tight" style={{ color: "var(--color-dashboard-hero-ink)" }}>
+              {secondaryDriver ? `#2 ${secondaryDriver.label.toUpperCase()}` : loading ? "Loading…" : "No second driver"}
+            </p>
+            <p className="mt-1 text-xs" style={{ color: "var(--color-hero-soft-ink)" }}>
+              {secondaryDriver ? `${secondaryDriver.count.toLocaleString()} Exits (${secondaryDriver.share.toFixed(2)}%)` : "—"}
+            </p>
+          </article>
+        </div>
+      )}
+
       <section className={panel} aria-labelledby="quarterly-attrition-heading">
         <div className="mb-4">
           <h3 id="quarterly-attrition-heading" className="text-sm font-bold">Quarterly Exits &amp; Top Reason Summary</h3>

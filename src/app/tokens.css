@@ -1,8 +1,4 @@
-/* Hallmark · check: built: Hallmark · theme: brand · redesign: polish · shape: app screen · genre: modern-minimal
- * paper: soft white · accent: CTNP blue · display: Geist · body: Geist
- * nav: kept · signature: workforce and roster views · states: light and dark
- * axes: soft white/Geist/CTNP blue · posture: left-biased · contrast: pass · v2.0.0
- * review: finish-review: in-thread · recapture: render tier unavailable · static source pass */
+/* Hallmark · tokens · brand theme · Geist · CTNP blue · modes: light and dark · v2.0.0 */
 /* Shared typography and brand values used throughout the application. */
 @theme static {
   --text-xs: 0.75rem;
@@ -30,7 +26,7 @@
   --color-muted: #61718b;
   --color-rule: #d8e1eb;
   --color-accent: #2F6798;
-  --color-accent-ink: #ffffff;
+  --color-accent-ink: #f7f9fc;
   --color-focus: #2F6798;
   --font-display: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;

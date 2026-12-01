@@ -27,6 +27,7 @@ export default function useCurrentRole() {
   const [email, setEmail] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [initials, setInitials] = useState("CT");
+  const [isSingleAccountTeamLead, setIsSingleAccountTeamLead] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -56,6 +57,7 @@ export default function useCurrentRole() {
         setEmail(nextEmail);
         setAvatarUrl(access.avatarUrl ?? "");
         setInitials(buildInitials(access.name, nextEmail || null, fallbackInitials));
+        setIsSingleAccountTeamLead(access.role === "team-lead" && Boolean(access.accountCode));
         setLoaded(true);
       })
       .catch(() => {
@@ -65,5 +67,5 @@ export default function useCurrentRole() {
     return () => controller.abort();
   }, []);
 
-  return { roleLabel, displayName, email, avatarUrl, initials, loaded };
+  return { roleLabel, displayName, email, avatarUrl, initials, loaded, isSingleAccountTeamLead };
 }

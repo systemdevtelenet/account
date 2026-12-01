@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import {
-  Bell,
   CircleUserRound,
   Eye,
   Monitor,
@@ -32,18 +31,12 @@ type TextField = {
   type?: "text" | "email";
 };
 
-type NotificationOption = {
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-};
-
 /** Shared shell for account settings routes. */
 export default function AccountSectionPage() {
   const darkMode = useDashboardTheme();
   const sidebar = useAccountSidebar();
   const title = "Settings";
-  const description = "Manage account preferences, alerts, and access controls.";
+  const description = "Manage account preferences and access controls.";
   const mutedClass = darkMode ? "text-[var(--color-muted-dark-soft)]" : "text-[var(--color-muted-2)]";
 
   return (
@@ -124,12 +117,11 @@ function SettingsContent({
 
   const [activeSetting, setActiveSetting] = useState("Appearance");
   const [feedback, setFeedback] = useState<Feedback>({ text: "", tone: "success" });
-  const { appearance, profile, notifications } = settings;
+  const { appearance, profile } = settings;
 
   const settingsNav = [
     { title: "Appearance", icon: <Palette size={18} /> },
     { title: "Profile", icon: <CircleUserRound size={18} /> },
-    { title: "Notifications", icon: <Bell size={18} /> },
   ];
   const statusText = feedback.text
     || (!loaded ? "Loading preferences…" : isDirty ? "Unsaved changes" : "Preferences are saved in this browser.");
@@ -152,13 +144,6 @@ function SettingsContent({
     setSettings((previous) => ({
       ...previous,
       profile: { ...previous.profile, ...patch },
-    }));
-  }
-
-  function updateNotifications(patch: Partial<AccountSettings["notifications"]>) {
-    setSettings((previous) => ({
-      ...previous,
-      notifications: { ...previous.notifications, ...patch },
     }));
   }
 
@@ -250,7 +235,6 @@ function SettingsContent({
           <p className={`mt-1 text-sm ${mutedClass}`}>
             {activeSetting === "Appearance" && "Customize how the Operations and Attrition dashboard looks."}
             {activeSetting === "Profile" && "Manage your administrator profile information."}
-            {activeSetting === "Notifications" && "Choose which workforce events should notify you."}
           </p>
         </div>
 
@@ -317,7 +301,7 @@ function SettingsContent({
             <nav aria-label="Operations and attrition preview" className={`mt-4 divide-y rounded-lg border px-3 ${darkMode ? "border-[var(--color-rule-dark)]" : "border-[var(--color-rule-soft)]"}`}>
               {[["Core staffing", "Overview"], ["Employee roster", "Roster"], ["Separation trends", "Analysis"]].map(([label, section]) => (
                 <div key={section} className="flex min-h-11 items-center justify-between gap-3 py-2 text-xs">
-                  <span className="font-medium">{label}</span>
+                  <span className="font-medium" style={section === "Overview" ? { color: appearance.accentColor } : undefined}>{label}</span>
                   <span className={mutedClass}>{section}</span>
                 </div>
               ))}
@@ -330,14 +314,6 @@ function SettingsContent({
             { label: "Full name", value: profile.fullName, onChange: (fullName) => updateProfile({ fullName }) },
             { label: "Role", value: profile.role, onChange: (role) => updateProfile({ role }) },
             { label: "Email", type: "email", value: profile.email, onChange: (email) => updateProfile({ email }) },
-          ]} />
-        )}
-
-        {activeSetting === "Notifications" && (
-          <SettingsOptions options={[
-            { label: "Roster updates", checked: notifications.rosterUpdates, onChange: (rosterUpdates) => updateNotifications({ rosterUpdates }) },
-            { label: "Onboarding and offboarding alerts", checked: notifications.onboardingAlerts, onChange: (onboardingAlerts) => updateNotifications({ onboardingAlerts }) },
-            { label: "Separation analysis reports", checked: notifications.separationReports, onChange: (separationReports) => updateNotifications({ separationReports }) },
           ]} />
         )}
 
@@ -377,24 +353,6 @@ function SettingsFields({ fields }: { fields: TextField[] }) {
             value={field.value}
             onChange={(event) => field.onChange(event.target.value)}
             className={inputClass}
-          />
-        </label>
-      ))}
-    </div>
-  );
-}
-
-function SettingsOptions({ options }: { options: NotificationOption[] }) {
-  return (
-    <div className="mt-5 space-y-3">
-      {options.map((option) => (
-        <label key={option.label} className="settings-option flex items-center justify-between rounded-lg border border-[var(--color-rule-soft)] px-3 py-3 text-sm font-semibold">
-          {option.label}
-          <input
-            type="checkbox"
-            checked={option.checked}
-            onChange={(event) => option.onChange(event.target.checked)}
-            className="h-4 w-4 cursor-pointer accent-[var(--color-accent)]"
           />
         </label>
       ))}

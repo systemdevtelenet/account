@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import useCurrentRole from "../features/auth/useCurrentRole";
 import {
   ArrowLeft,
   BarChart3,
@@ -30,6 +31,8 @@ export default function AccountSidebar({
   onClose,
 }: AccountSidebarProps) {
   const pathname = usePathname();
+  const { isSingleAccountTeamLead } = useCurrentRole();
+  const hideHomeLink = isSingleAccountTeamLead;
   // Account routes use either a fixed three-segment path or a dynamic account ID.
   // Preserve the correct root depth so every navigation destination stays in
   // the current account, regardless of which subsection is currently open.
@@ -68,29 +71,44 @@ export default function AccountSidebar({
         data-collapsed={collapsed}
         className="account-sidebar fixed inset-y-0 left-0 z-40 hidden w-[220px] border-r px-4 py-5 lg:block"
       >
-        <Link
-          href="/dashboard"
-          aria-label="Operations dashboard home"
-          className="account-sidebar-brand flex min-h-11 items-center gap-3 rounded-lg px-2"
-        >
-          <Image
-            src="/ctnp-logo.png"
-            alt="CTNP logo"
-            width={36}
-            height={36}
-            className="h-9 w-9 shrink-0 rounded-full object-cover object-center"
-          />
-          <span className="account-sidebar-label text-sm font-semibold">Operation System</span>
-        </Link>
-        <Link
-          href="/dashboard"
-          aria-label="Operation System home"
-          title="Operation System home"
-          className={`account-sidebar-main-link mt-5 flex items-center gap-2 px-2 text-[11px] font-semibold ${darkMode ? "text-[var(--color-muted-dark)]" : "text-[var(--color-muted-dim-4)]"}`}
-        >
-          <ArrowLeft size={16} /> <span className="account-sidebar-label">Operation System home</span>
-        </Link>
-        <nav aria-label="Operations and attrition navigation" className="mt-6 space-y-1 text-sm font-medium">
+        {hideHomeLink ? (
+          <div className="account-sidebar-brand flex min-h-11 items-center gap-3 rounded-lg px-2">
+            <Image
+              src="/ctnp-logo.png"
+              alt="CTNP logo"
+              width={36}
+              height={36}
+              className="h-9 w-9 shrink-0 rounded-full object-cover object-center"
+            />
+            <span className="account-sidebar-label text-sm font-semibold">Operation System</span>
+          </div>
+        ) : (
+          <Link
+            href="/dashboard"
+            aria-label="Operations dashboard home"
+            className="account-sidebar-brand flex min-h-11 items-center gap-3 rounded-lg px-2"
+          >
+            <Image
+              src="/ctnp-logo.png"
+              alt="CTNP logo"
+              width={36}
+              height={36}
+              className="h-9 w-9 shrink-0 rounded-full object-cover object-center"
+            />
+            <span className="account-sidebar-label text-sm font-semibold">Operation System</span>
+          </Link>
+        )}
+        {!hideHomeLink && (
+          <Link
+            href="/dashboard"
+            aria-label="Operation System home"
+            title="Operation System home"
+            className={`account-sidebar-main-link mt-5 flex items-center gap-2 px-2 text-[11px] font-semibold ${darkMode ? "text-[var(--color-muted-dark)]" : "text-[var(--color-muted-dim-4)]"}`}
+          >
+            <ArrowLeft size={16} /> <span className="account-sidebar-label">Operation System home</span>
+          </Link>
+        )}
+        <nav aria-label="Operations and attrition navigation" className={`${hideHomeLink ? "mt-[60px]" : "mt-6"} space-y-1 text-sm font-medium`}>
           {/* Exact route matches avoid marking a parent item active on nested pages. */}
           <Link
             href={overviewPath}

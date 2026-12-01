@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { requireAccountAccess } from "../../../../lib/auth/access";
+import AccountAccentProvider from "../../../../features/accounts/AccountAccentProvider";
 
 export default async function AccountLayout({
   children,
@@ -13,5 +14,9 @@ export default async function AccountLayout({
   // Apply the access check here so it covers this page and all nested routes.
   await requireAccountAccess(accountId);
   // Render the protected account content only after access is confirmed.
-  return children;
+  return (
+    <AccountAccentProvider accountId={accountId}>
+      {children}
+    </AccountAccentProvider>
+  );
 }

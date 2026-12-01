@@ -17,7 +17,8 @@ export async function GET(
       return Response.json({ error: "You cannot access this account roster." }, { status: 403 });
     }
 
-    const roster = await getAccountRoster(accountId);
+    const scope = access.actor.role === "team-lead" ? access.actor.workforceScope : undefined;
+    const roster = await getAccountRoster(accountId, scope);
     // An empty account name indicates that the requested account does not exist.
     if (!roster.accountName) {
       return Response.json({ error: "No matching database account was found." }, { status: 404 });

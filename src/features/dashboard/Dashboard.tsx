@@ -256,15 +256,11 @@ export default function Dashboard({ initialDarkMode = false }: DashboardProps) {
             <h1 className="text-[30px] leading-tight font-bold sm:text-[38px]">
               Dashboard
             </h1>
-            <p className="mt-1 text-sm leading-relaxed sm:text-base">
-              Workforce activity across Operation System.
-            </p>
           </div>
         </div>
       </section>
 
       <section
-        aria-labelledby="workforce-analytics-heading"
         className="dashboard-analytics px-4 pb-8 sm:px-6 sm:pb-10 xl:px-8"
       >
         <div className="dashboard-container">
@@ -325,7 +321,7 @@ export default function Dashboard({ initialDarkMode = false }: DashboardProps) {
                 data-account-id={account.shortTitle}
                 aria-label={`${account.fullTitle}, ${account.totalEmployees} currently assigned employees. Open account. Hold and drag to arrange or remove.`}
                 aria-grabbed={isDragging}
-                className={`dashboard-account-card group relative flex min-h-[144px] w-full select-none flex-col justify-between overflow-hidden whitespace-nowrap border px-4 py-4 text-left transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] sm:px-5 ${draggingAccount ? "touch-none" : "touch-pan-y"
+                className={`dashboard-account-card group relative flex min-h-[152px] w-full select-none flex-col justify-between overflow-hidden whitespace-nowrap border px-[18px] py-[17px] text-left transition-[border-color,box-shadow,transform,background-color] duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] sm:px-5 ${draggingAccount ? "touch-none" : "touch-pan-y"
                   } ${isDragging ? "scale-95 opacity-25" : ""}`}
                 key={account.shortTitle}
                 onClick={(event) => {
@@ -348,16 +344,18 @@ export default function Dashboard({ initialDarkMode = false }: DashboardProps) {
                 onContextMenu={(event) => event.preventDefault()}
               >
                 <span className="relative z-10 flex w-full items-center justify-between gap-3">
-                  <span className="min-w-0 flex-1 truncate text-sm font-semibold sm:text-base">{account.fullTitle}</span>
-                  <ArrowRight aria-hidden="true" className="dashboard-account-arrow shrink-0 transition-transform group-hover:translate-x-1" size={17} />
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-[-0.01em] sm:text-base">{account.fullTitle}</span>
+                  <span className="dashboard-account-arrow-wrap grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors">
+                    <ArrowRight aria-hidden="true" className="dashboard-account-arrow transition-transform group-hover:translate-x-0.5" size={16} />
+                  </span>
                 </span>
-                <span className="relative z-10 mt-3 block">
-                  <span className="dashboard-analytics-muted block text-xs font-medium">Assigned</span>
-                  <span className="mt-1 flex items-baseline gap-2">
-                    <strong className="text-[26px] font-semibold leading-none tabular-nums sm:text-[30px]">
+                <span className="relative z-10 mt-4 block">
+                  <span className="dashboard-analytics-muted block text-[11px] font-medium sm:text-xs">Assigned employees</span>
+                  <span className="mt-1.5 flex items-end justify-between gap-2">
+                    <strong className="text-[30px] font-semibold leading-none tracking-[-0.035em] tabular-nums sm:text-[32px]">
                       {account.totalEmployees}
                     </strong>
-                    <span className="dashboard-analytics-muted text-xs">{account.activeEmployees} active</span>
+                    <span className="dashboard-account-active mb-0.5 rounded-full px-2.5 py-1 text-[11px] font-medium tabular-nums">{account.activeEmployees} active</span>
                   </span>
                 </span>
               </button>

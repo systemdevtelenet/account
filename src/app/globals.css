@@ -1,8 +1,8 @@
-/* Hallmark · check: built: Hallmark · theme: brand · redesign: polish · shape: app screen · genre: modern-minimal
- * paper: soft white · accent: CTNP blue · display: Geist · body: Geist
- * nav: kept · signature: workforce and roster views · states: light and dark
- * axes: soft white/Geist/CTNP blue · posture: left-biased · contrast: pass · v2.0.0
- * review: finish-review: in-thread · recapture: render tier unavailable · static source pass */
+/* Hallmark · checked: 2026-12-02 · genre: modern-minimal (inferred)
+ * floor: 0 FAIL · darker surface ladder, calmer attrition KPI, consistent header controls
+ * built: Hallmark · theme: brand · redesign: polish · shape: app screen · scope: app · v2.0.0
+ * finish: F4 noted · header controls are compact secondary actions */
+/* Hallmark · critique: the earlier dark palette flattened panel hierarchy and made the attrition KPI too bright */
 /* Hallmark · dismissed 40 · panel and input roles resolve to #172343 on #ffffff (15:1); linter misses var references */
 @import "tailwindcss";
 @import "./tokens.css";
@@ -10,22 +10,22 @@
 
 /* Theme-aware shared rules for page shells, cards, navigation, and controls. */
 :root {
-  --color-panel: #ffffff;
+  --color-panel: #fbfcfe;
   --color-panel-dark: #172746;
   --color-rule-dark: #2a3b5c;
   --color-ink-dark: #edf4ff;
   --color-muted-dark: #aabbd5;
   --color-nav: #2F6798;
   --color-nav-hover: #3d76a3;
-  --color-nav-ink: #ffffff;
+  --color-nav-ink: #f7f9fc;
   --color-positive: #087c5a;
   --color-negative: #b42345;
   --color-positive-dark: #34d399;
   --color-negative-dark: #fb7185;
   --color-dashboard-hero: #2F6798;
-  --color-dashboard-hero-ink: #ffffff;
+  --color-dashboard-hero-ink: #f7f9fc;
   --color-hero-soft-ink: #dce9f4;
-  --color-menu-paper: #ffffff;
+  --color-menu-paper: #fbfcfe;
   --color-status-well: #e8f0f6;
   --color-chart-primary: #2F6798;
   --color-chart-secondary: #a35a00;
@@ -35,29 +35,55 @@
   --color-chart-4: #8656e8;
   --color-chart-5: #2587e8;
   --color-chart-6: #10b981;
+  --color-header-paper: #fbfcfe;
+  --color-header-ink: #182746;
+  --color-header-rule: #dce4ed;
+  --color-header-control: #f2f6fa;
+  --color-header-control-rule: #d5e0ec;
+  --color-header-muted: #687993;
+  --color-header-menu-ink: #17213b;
+  --color-header-menu-rule: #e2e8f0;
+  --color-header-shadow: 0 2px 8px rgb(23 35 67 / 10%);
+  --color-menu-shadow: 0 8px 25px rgb(9 39 97 / 17%);
   --shadow-panel: 0 1px 2px rgb(23 35 67 / 5%);
   --shadow-header: 0 2px 8px rgb(23 35 67 / 10%);
   --color-scrim: rgb(10 25 45 / 48%);
 }
 
 html[data-theme="dark"] {
-  --color-paper: #101c39;
-  --color-paper-2: #14223e;
-  --color-paper-3: #223454;
-  --color-ink: #edf4ff;
-  --color-ink-2: #c3d0e4;
-  --color-muted: #aabbd5;
-  --color-rule: #2a3b5c;
-  --color-accent: #78a9d2;
-  --color-accent-ink: #101c39;
-  --color-focus: #9fc8ec;
-  --color-dashboard-hero: #183653;
-  --color-dashboard-hero-ink: #edf4ff;
-  --color-hero-soft-ink: #c3d0e4;
-  --color-menu-paper: #172746;
-  --color-status-well: #223454;
-  --color-nav-ink: #edf4ff;
-  --color-panel: #172746;
+  --color-paper: #172338;
+  --color-paper-2: #1d2a40;
+  --color-paper-3: #273751;
+  --color-ink: #edf3fb;
+  --color-ink-2: #cad5e5;
+  --color-muted: #b1bfd3;
+  --color-rule: #3a4961;
+  --color-rule-dark: #3a4961;
+  --color-accent: #83b4dc;
+  --color-accent-ink: #101c2e;
+  --color-focus: #a7c9e8;
+  --color-dashboard-hero: #1b2940;
+  --color-dashboard-hero-ink: #edf3fb;
+  --color-hero-soft-ink: #cad5e5;
+  --color-menu-paper: #1d2a40;
+  --color-status-well: #273751;
+  --color-nav-ink: #edf3fb;
+  --color-panel: #1b293e;
+  --color-panel-dark: #273751;
+  --color-night: #172338;
+  --color-night-panel: #1d2a40;
+  --color-header-paper: #101827;
+  --color-header-ink: #edf3fb;
+  --color-header-rule: #28354a;
+  --color-header-control: #18243a;
+  --color-header-control-rule: #34435a;
+  --color-header-muted: #b1bfd3;
+  --color-header-menu-ink: #edf3fb;
+  --color-header-menu-rule: #34435a;
+  --color-header-shadow: none;
+  --color-menu-shadow: inset 0 0 0 1px #34435a;
+  --shadow-panel: none;
+  --shadow-header: none;
   --color-chart-primary: #83b5dd;
   --color-chart-secondary: #ffbf69;
   --color-chart-1: #22c4e6;
@@ -148,28 +174,24 @@ a:active {
   gap: var(--space-md);
   padding: var(--space-xs) var(--space-md);
   border-bottom: 0;
-  background-color: var(--color-panel);
-  color: var(--color-ink);
-  box-shadow: var(--shadow-header);
+  border-bottom: 1px solid var(--color-header-rule);
+  background-color: var(--color-header-paper);
+  color: var(--color-header-ink);
+  box-shadow: var(--color-header-shadow);
 }
 
 .account-header > div:last-child > div:first-child {
-  border-color: var(--color-rule);
-  background-color: var(--color-paper-2);
-  color: var(--color-ink);
+  border-color: var(--color-header-control-rule);
+  background-color: var(--color-header-control);
+  color: var(--color-header-ink);
 }
 
 .account-header > div:last-child > div:first-child input {
-  color: var(--color-ink);
+  color: var(--color-header-ink);
 }
 
 .account-header > div:last-child > div:first-child input::placeholder {
-  color: var(--color-muted);
-}
-
-.account-header button {
-  background-color: var(--color-paper-2);
-  color: var(--color-ink);
+  color: var(--color-header-muted);
 }
 
 .account-header .account-sidebar-toggle {
@@ -183,8 +205,8 @@ a:active {
 }
 
 .account-header > div:last-child > button:last-of-type {
-  border-color: var(--color-rule);
-  background-color: var(--color-panel);
+  border-color: var(--color-header-control-rule);
+  background-color: var(--color-header-paper);
 }
 
 .account-header > div:first-child,
@@ -209,6 +231,27 @@ a:active {
   background-color: var(--color-menu-paper);
   color: var(--color-ink);
   box-shadow: var(--shadow-panel);
+}
+
+.account-header .account-menu {
+  border-color: var(--color-header-rule);
+  background-color: var(--color-header-paper);
+  color: var(--color-header-menu-ink);
+  box-shadow: var(--color-menu-shadow);
+}
+
+.account-header .account-menu small,
+.portal-header .account-menu small {
+  color: var(--color-header-muted);
+}
+
+.account-header .account-menu hr {
+  border-color: var(--color-header-menu-rule);
+}
+
+.account-header .account-menu button {
+  background-color: transparent;
+  color: var(--color-header-menu-ink);
 }
 
 .account-content {
@@ -295,6 +338,34 @@ a:active {
   font-size: 14px;
 }
 
+.account-screen .account-roster-search-field {
+  background-color: var(--color-paper-2);
+}
+
+.account-screen input.account-roster-search {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 24px;
+  flex: 1 1 0%;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background-color: transparent;
+  color: var(--color-ink);
+  font-size: 12px;
+  line-height: 1.4;
+  box-shadow: none;
+}
+
+.account-screen input.account-roster-search:focus-visible {
+  outline: none;
+}
+
+.account-screen input.account-roster-search::placeholder {
+  color: var(--color-muted);
+}
+
 .account-screen input:focus-visible,
 .account-screen select:focus-visible,
 .account-screen textarea:focus-visible {
@@ -353,10 +424,102 @@ a:active {
 }
 
 .portal-header {
-  border-bottom: 1px solid color-mix(in srgb, var(--color-dashboard-hero-ink) 16%, transparent);
-  background-color: var(--color-dashboard-hero);
-  color: var(--color-dashboard-hero-ink);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-nav-ink) 16%, transparent);
+  background-color: var(--color-nav);
+  color: var(--color-nav-ink);
   box-shadow: var(--shadow-panel);
+}
+
+.portal-header button[aria-label^="Account menu"] {
+  border-color: transparent;
+  background-color: var(--color-control-paper);
+  color: var(--color-night-soft);
+}
+
+.portal-header .account-menu {
+  border-color: var(--color-header-rule);
+  background-color: var(--color-header-paper);
+  color: var(--color-header-menu-ink);
+  box-shadow: var(--color-menu-shadow);
+}
+
+.portal-header .account-menu hr {
+  border-color: var(--color-header-menu-rule);
+}
+
+.portal-header .account-menu button {
+  background-color: transparent;
+  color: var(--color-header-menu-ink);
+}
+
+html[data-theme="dark"] .account-header {
+  border-bottom-color: var(--color-header-rule);
+  background-color: var(--color-header-paper);
+  color: var(--color-header-ink);
+  box-shadow: var(--color-header-shadow);
+}
+
+html[data-theme="dark"] .account-header > div:last-child > div:first-child {
+  border-color: var(--color-header-control-rule);
+  background-color: var(--color-header-control);
+  color: var(--color-header-ink);
+}
+
+html[data-theme="dark"] .account-header > div:last-child > div:first-child input {
+  color: var(--color-header-ink);
+}
+
+html[data-theme="dark"] .account-header > div:last-child > div:first-child input::placeholder {
+  color: var(--color-header-muted);
+}
+
+html[data-theme="dark"] .account-header .account-sidebar-toggle,
+html[data-theme="dark"] .account-header .account-sidebar-toggle:hover {
+  background-color: transparent;
+  color: var(--color-header-ink);
+}
+
+html[data-theme="dark"] .account-header > div:last-child > button:last-of-type {
+  border-color: var(--color-header-control-rule);
+  background-color: var(--color-header-control);
+  color: var(--color-header-ink);
+}
+
+html[data-theme="dark"] .account-header .account-menu,
+html[data-theme="dark"] .portal-header .account-menu {
+  border-color: var(--color-header-control-rule);
+  background-color: var(--color-header-control);
+  color: var(--color-header-ink);
+  box-shadow: var(--color-menu-shadow);
+}
+
+html[data-theme="dark"] .account-header .account-menu small,
+html[data-theme="dark"] .portal-header .account-menu small {
+  color: var(--color-header-muted);
+}
+
+html[data-theme="dark"] .account-header .account-menu hr,
+html[data-theme="dark"] .portal-header .account-menu hr {
+  border-color: var(--color-header-menu-rule);
+}
+
+html[data-theme="dark"] .account-header .account-menu button,
+html[data-theme="dark"] .portal-header .account-menu button {
+  background-color: transparent;
+  color: var(--color-header-menu-ink);
+}
+
+html[data-theme="dark"] .portal-header {
+  border-bottom-color: var(--color-header-rule);
+  background-color: var(--color-header-paper);
+  color: var(--color-header-ink);
+  box-shadow: var(--color-header-shadow);
+}
+
+html[data-theme="dark"] .portal-header button[aria-label^="Account menu"] {
+  border-color: var(--color-header-control-rule);
+  background-color: var(--color-header-control);
+  color: var(--color-header-ink);
 }
 
 .portal-header > div:first-child {
@@ -430,6 +593,18 @@ a:active {
   box-shadow: var(--shadow-panel);
 }
 
+html[data-theme="dark"] .dashboard-home,
+html[data-theme="dark"] .dashboard-home > section {
+  background-color: var(--color-paper);
+}
+
+html[data-theme="dark"] .dashboard-home .dashboard-analytics-panel,
+html[data-theme="dark"] .dashboard-analytics-panel {
+  border-color: var(--color-rule);
+  background-color: var(--color-paper-2);
+  box-shadow: none;
+}
+
 .dashboard-home > section:nth-of-type(3) {
   background: var(--color-panel);
   color: var(--color-ink);
@@ -457,32 +632,17 @@ a:active {
 }
 
 .dashboard-home .dashboard-overview-metric {
-  border-color: var(--color-rule);
-  background: var(--color-panel);
-  color: var(--color-ink);
-  box-shadow: var(--shadow-panel);
-}
-
-.dashboard-home .dashboard-overview-metric:first-child {
   border-color: var(--color-dashboard-hero);
   background: var(--color-dashboard-hero);
   color: var(--color-dashboard-hero-ink);
+  box-shadow: var(--shadow-panel);
 }
 
 .dashboard-overview-metric .dashboard-metric-muted {
-  color: var(--color-muted);
-}
-
-.dashboard-overview-metric:first-child .dashboard-metric-muted {
   color: var(--color-hero-soft-ink);
 }
 
 .dashboard-overview-metric .dashboard-metric-mark {
-  color: var(--color-accent);
-  opacity: 0.13;
-}
-
-.dashboard-overview-metric:first-child .dashboard-metric-mark {
   color: var(--color-dashboard-hero-ink);
   opacity: 0.18;
 }
@@ -492,6 +652,10 @@ a:active {
   background: var(--color-paper);
 }
 
+html[data-theme="dark"] .dashboard-quarter-card {
+  background-color: var(--color-paper-3);
+}
+
 .dashboard-account-count {
   border: 1px solid var(--color-rule);
   background: var(--color-paper);
@@ -499,30 +663,34 @@ a:active {
 }
 
 .dashboard-account-card {
-  border-color: var(--color-rule);
-  border-radius: var(--radius-card);
-  background: var(--color-panel);
+  border-color: color-mix(in srgb, var(--color-accent) 18%, var(--color-rule));
+  border-radius: 14px;
+  background: linear-gradient(145deg, var(--color-panel), color-mix(in srgb, var(--color-accent) 3%, var(--color-panel)));
   color: var(--color-ink);
   box-shadow: var(--shadow-panel);
   white-space: nowrap;
 }
 
-.dashboard-account-card::before {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: 4px;
-  background: var(--color-accent);
-  content: "";
-}
-
 .dashboard-account-card:hover {
-  border-color: var(--color-accent);
-  box-shadow: 0 8px 22px color-mix(in srgb, var(--color-ink) 10%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent) 52%, var(--color-rule));
+  box-shadow: 0 9px 24px color-mix(in srgb, var(--color-accent) 12%, transparent);
 }
 
 .dashboard-account-arrow {
   color: var(--color-accent);
+}
+
+.dashboard-account-arrow-wrap {
+  background: color-mix(in srgb, var(--color-accent) 9%, var(--color-paper));
+}
+
+.dashboard-account-active {
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--color-paper));
+  color: var(--color-muted);
+}
+
+html[data-theme="dark"] .dashboard-account-card {
+  background: linear-gradient(145deg, var(--color-panel), color-mix(in srgb, var(--color-accent) 5%, var(--color-panel)));
 }
 
 .dashboard-analytics-panel {
@@ -580,58 +748,58 @@ a:active {
 }
 
 .account-sidebar {
-  border-color: color-mix(in srgb, var(--color-dashboard-hero-ink) 20%, transparent);
-  background-color: var(--color-dashboard-hero);
-  color: var(--color-dashboard-hero-ink);
+  border-color: color-mix(in srgb, var(--color-nav-ink) 20%, transparent);
+  background-color: var(--color-nav);
+  color: var(--color-nav-ink);
 }
 
 .account-sidebar a[aria-current="page"] {
-  background-color: color-mix(in srgb, var(--color-dashboard-hero-ink) 18%, transparent);
-  color: var(--color-dashboard-hero-ink);
+  background-color: color-mix(in srgb, var(--color-nav-ink) 18%, transparent);
+  color: var(--color-nav-ink);
 }
 
 .account-sidebar nav a {
   font-size: 13px;
   line-height: 1.35;
-  color: color-mix(in srgb, var(--color-dashboard-hero-ink) 84%, transparent);
+  color: color-mix(in srgb, var(--color-nav-ink) 84%, transparent);
 }
 
 .account-sidebar nav a:hover {
-  background-color: color-mix(in srgb, var(--color-dashboard-hero-ink) 12%, transparent);
-  color: var(--color-dashboard-hero-ink);
+  background-color: color-mix(in srgb, var(--color-nav-ink) 12%, transparent);
+  color: var(--color-nav-ink);
 }
 
 .account-sidebar > div:last-child {
-  background-color: color-mix(in srgb, var(--color-dashboard-hero-ink) 10%, transparent);
-  color: var(--color-dashboard-hero-ink);
+  background-color: color-mix(in srgb, var(--color-nav-ink) 10%, transparent);
+  color: var(--color-nav-ink);
 }
 
 .account-sidebar > div:last-child svg {
-  color: var(--color-dashboard-hero-ink);
+  color: var(--color-nav-ink);
 }
 
 .account-sidebar > div:last-child p:last-child {
-  color: color-mix(in srgb, var(--color-dashboard-hero-ink) 76%, transparent);
+  color: color-mix(in srgb, var(--color-nav-ink) 76%, transparent);
 }
 
 .account-mobile-nav {
-  border-color: color-mix(in srgb, var(--color-dashboard-hero-ink) 20%, transparent);
-  background-color: var(--color-dashboard-hero);
-  color: var(--color-dashboard-hero-ink);
+  border-color: color-mix(in srgb, var(--color-nav-ink) 20%, transparent);
+  background-color: var(--color-nav);
+  color: var(--color-nav-ink);
 }
 
 .account-mobile-nav a {
-  color: color-mix(in srgb, var(--color-dashboard-hero-ink) 84%, transparent);
+  color: color-mix(in srgb, var(--color-nav-ink) 84%, transparent);
 }
 
 .account-mobile-nav a:hover {
-  background-color: color-mix(in srgb, var(--color-dashboard-hero-ink) 12%, transparent);
-  color: var(--color-dashboard-hero-ink);
+  background-color: color-mix(in srgb, var(--color-nav-ink) 12%, transparent);
+  color: var(--color-nav-ink);
 }
 
 .account-mobile-nav a[aria-current="page"] {
-  background-color: color-mix(in srgb, var(--color-dashboard-hero-ink) 18%, transparent);
-  color: var(--color-dashboard-hero-ink);
+  background-color: color-mix(in srgb, var(--color-nav-ink) 18%, transparent);
+  color: var(--color-nav-ink);
 }
 
 @media (max-width: 40rem) {
