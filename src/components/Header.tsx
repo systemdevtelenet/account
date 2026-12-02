@@ -9,6 +9,7 @@ import useDashboardTheme, {
   THEME_CHANGE_EVENT,
   THEME_STORAGE_KEY,
 } from "../features/dashboard/useDashboardTheme";
+import { clearClientDataCache } from "../features/workforce/useLiveWorkforceResource";
 import {
   getAccountSearchSnapshot,
   getServerAccountSearchSnapshot,
@@ -47,6 +48,7 @@ export default function Header({ initialDarkMode = false }: HeaderProps) {
   // Sign out the user, navigate to login, and refresh the current route.
   const handleSignOut = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
+    clearClientDataCache();
     router.replace("/login");
     router.refresh();
   };

@@ -1,5 +1,6 @@
 import "server-only";
 import type { WorkforceScope } from "../workforce-scope";
+import { WORKFORCE_DATA_CACHE_TAG, WORKFORCE_DATA_REVALIDATE_SECONDS } from "./workforce-cache";
 
 type SupabaseAccount = {
   account_id: number;
@@ -64,7 +65,10 @@ async function selectRows<T>(table: string, query: Record<string, string>) {
         Accept: "application/json",
         Prefer: "count=exact",
       },
-      cache: "no-store",
+      next: {
+        revalidate: WORKFORCE_DATA_REVALIDATE_SECONDS,
+        tags: [WORKFORCE_DATA_CACHE_TAG],
+      },
     });
 
     if (!response.ok) {
