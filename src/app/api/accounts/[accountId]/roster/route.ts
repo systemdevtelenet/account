@@ -4,6 +4,7 @@ import { getCurrentAccess, isTeamLeadForAccount } from "../../../../../lib/auth/
 import { createSupabaseAdminClient } from "../../../../../lib/supabase/admin";
 import { WORKFORCE_DATA_CACHE_TAG } from "../../../../../lib/supabase/workforce-cache";
 
+/** Checks account authorization and returns only roster records visible to the signed-in actor. */
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ accountId: string }> },
@@ -33,6 +34,7 @@ export async function GET(
   }
 }
 
+/** Validates an offboard or promotion action, checks account scope, and persists the authorized roster change. */
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ accountId: string }> },

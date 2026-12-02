@@ -87,6 +87,7 @@ export default function AccountSectionPage() {
   );
 }
 
+/** Coordinates the account settings sections, persisted preferences, and feedback shown after saving. */
 function SettingsContent({
   darkMode,
   mutedClass,
@@ -129,10 +130,12 @@ function SettingsContent({
     ? (feedback.tone === "error" ? "text-[var(--color-danger-bright)]" : "text-[var(--color-positive-mid)]")
     : mutedClass;
 
+  /** Displays a short-lived success or error message after a settings operation. */
   function showFeedback(text: string, tone: Feedback["tone"] = "success") {
     setFeedback({ text, tone });
   }
 
+  /** Updates one appearance preference while preserving the remaining saved account settings. */
   function updateAppearance(patch: Partial<AccountSettings["appearance"]>) {
     setSettings((previous) => ({
       ...previous,
@@ -140,6 +143,7 @@ function SettingsContent({
     }));
   }
 
+  /** Updates the editable profile preferences without changing server-managed identity fields. */
   function updateProfile(patch: Partial<AccountSettings["profile"]>) {
     setSettings((previous) => ({
       ...previous,
@@ -154,6 +158,7 @@ function SettingsContent({
 
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const chosenTheme = appearance.theme;
+    /** Applies theme while preserving the other current settings. */
     const applyTheme = () => {
       const resolved: "light" | "dark" = chosenTheme === "system"
         ? (media.matches ? "dark" : "light")
@@ -177,6 +182,7 @@ function SettingsContent({
     return () => media.removeEventListener("change", applyTheme);
   }, [appearance.theme, loaded]);
 
+  /** Persists the current account settings and reports the result to the user. */
   function saveSettings(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -342,6 +348,7 @@ function SettingsContent({
 
 const inputClass = "mt-1 w-full rounded-lg border border-[var(--color-rule-soft)] bg-transparent px-3 py-2 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]";
 
+/** Renders the configured text fields and routes edits through the settings update handler. */
 function SettingsFields({ fields }: { fields: TextField[] }) {
   return (
     <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -360,6 +367,7 @@ function SettingsFields({ fields }: { fields: TextField[] }) {
   );
 }
 
+/** Renders one accessible boolean preference control and reports changes to its parent. */
 function SettingToggle({
   label,
   description,

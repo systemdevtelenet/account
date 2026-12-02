@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 export const THEME_STORAGE_KEY = "dashboard-theme";
 export const THEME_CHANGE_EVENT = "dashboard-theme-change";
 
+/** Subscribes to local and cross-tab theme changes and returns cleanup for its listeners. */
 export function subscribeToTheme(onThemeChange: () => void) {
   window.addEventListener("storage", onThemeChange);
   window.addEventListener(THEME_CHANGE_EVENT, onThemeChange);
@@ -15,6 +16,7 @@ export function subscribeToTheme(onThemeChange: () => void) {
   };
 }
 
+/** Reads the browser’s current dashboard theme for the external-store hook. */
 export function getThemeSnapshot() {
   // Prefer the explicit browser preference, then fall back to the cookie that
   // the server uses for its initial render.
@@ -30,6 +32,7 @@ export function getThemeSnapshot() {
     .some((cookie) => cookie === `${THEME_STORAGE_KEY}=dark`);
 }
 
+/** Returns the stable initial theme snapshot used during server rendering. */
 export function getServerThemeSnapshot() {
   return false;
 }

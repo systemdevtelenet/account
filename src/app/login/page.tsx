@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import LoginPage from "../../features/auth/LoginPage";
 import { getCurrentAccess } from "../../lib/auth/access";
 
+/** Renders the login experience for signed-out users. */
 export default async function LoginRoute({
   searchParams,
 }: {

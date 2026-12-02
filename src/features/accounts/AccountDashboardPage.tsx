@@ -7,7 +7,6 @@ import {
   BarChart3,
   CalendarDays,
   Search,
-  UserRoundCheck,
   UserRoundX,
   Users,
   UsersRound,
@@ -27,6 +26,7 @@ type AccountDashboardPageProps = {
   accountCode: string;
 };
 
+/** Renders one account workforce metric with its label, value, and matching icon. */
 function KpiCard({ label, value, icon: Icon }: { label: string; value: string; icon: LucideIcon }) {
   return (
     <article className="account-summary-item account-summary-item-blue relative flex min-h-[112px] min-w-0 flex-col justify-center overflow-hidden py-2 sm:py-3">
@@ -41,6 +41,7 @@ function KpiCard({ label, value, icon: Icon }: { label: string; value: string; i
   );
 }
 
+/** Loads and presents the selected account’s workforce snapshot, movement chart, and current roster. */
 export default function AccountDashboardPage({
   accountCode,
 }: AccountDashboardPageProps) {
@@ -59,6 +60,11 @@ export default function AccountDashboardPage({
       .includes(employeeQuery.toLowerCase()),
   ).slice(0, 10);
   const rosterPath = getAccountRoutes(accountCode).roster;
+  const attritionRate = data
+    ? !data.offboardingHistoryAvailable || data.totalEmployees === 0
+      ? "Unavailable"
+      : `${((data.recordedResignations / data.totalEmployees) * 100).toFixed(1)}%`
+    : loading ? "—" : "Unavailable";
 
   return (
     <main
@@ -109,10 +115,10 @@ export default function AccountDashboardPage({
           <section aria-labelledby="workforce-snapshot-heading">
             <h2 id="workforce-snapshot-heading" className="mb-3 text-base font-semibold">Workforce snapshot</h2>
             <div className="account-summary-grid grid grid-cols-2 gap-3 xl:grid-cols-4">
-              <KpiCard icon={Users} label="Currently assigned" value={data ? String(data.totalEmployees) : loading ? "—" : "Unavailable"} />
-              <KpiCard icon={UserRoundCheck} label="Active employees" value={data ? String(data.activeEmployees) : loading ? "—" : "Unavailable"} />
-              <KpiCard icon={CalendarDays} label="Employees on leave" value={data ? String(data.employeesOnLeave) : loading ? "—" : "Unavailable"} />
-              <KpiCard icon={UserRoundX} label="Recorded account exits this year" value={data ? data.offboardingHistoryAvailable ? String(data.recordedResignations) : "Unavailable" : loading ? "—" : "Unavailable"} />
+              <KpiCard icon={Users} label="Total employees" value={data ? String(data.totalEmployees) : loading ? "—" : "Unavailable"} />
+              <KpiCard icon={CalendarDays} label="Total onboarded this year" value={data ? String(data.yearToDateHires) : loading ? "—" : "Unavailable"} />
+              <KpiCard icon={UserRoundX} label="Total offboarded this year" value={data ? data.offboardingHistoryAvailable ? String(data.recordedResignations) : "Unavailable" : loading ? "—" : "Unavailable"} />
+              <KpiCard icon={BarChart3} label="Total attrition rate" value={attritionRate} />
             </div>
           </section>
 

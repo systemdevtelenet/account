@@ -27,6 +27,7 @@ type AccountSidebarProps = {
   onClose?: () => void;
 };
 
+/** Renders account navigation, highlights the active section, and exposes the responsive sidebar controls. */
 export default function AccountSidebar({
   darkMode,
   collapsed = false,
@@ -58,6 +59,7 @@ export default function AccountSidebar({
   const isRosterActive = pathname === rosterPath;
   const isSettingsActive = pathname === settingsPath;
 
+  /** Signs out the current user and returns the browser to the login screen. */
   const handleSignOut = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     clearClientDataCache();

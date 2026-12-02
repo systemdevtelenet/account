@@ -1,5 +1,6 @@
 import { getCurrentAccess } from "../../../../lib/auth/access";
 
+/** Returns the current verified actor’s role, profile, and authorized dashboard destination. */
 export async function GET() {
   const access = await getCurrentAccess();
   // Distinguish missing authentication from an authenticated account without access.

@@ -22,6 +22,7 @@ export type WorkforceSummary = {
   activeEmployees: number;
   employeesOnLeave: number;
   recordedResignations: number;
+  yearToDateHires: number;
   offboardingHistoryAvailable: boolean;
   chart: WorkforceChartPoint[];
   movements: WorkforceMovement[];
@@ -95,16 +96,19 @@ type SeparationRow = {
   exit_scope: "company" | "account" | "lob" | "none" | "unknown";
 };
 
+/** Determines whether an offboarding event contributes to company-level or account-level exit totals. */
 function isCountedExit(event: SeparationRow, accountId: number | null) {
   if (accountId === null) return event.exit_scope === "company";
   return event.from_account_id === accountId &&
     (event.exit_scope === "company" || event.exit_scope === "account" || event.exit_scope === "lob");
 }
 
+/** Converts an optional database separation reason into a stable human-readable label. */
 function reasonLabel(reason: string | null) {
   return (reason?.trim() || "Unspecified").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+/** Aggregates recorded exits by reason and quarter through the current reporting date. */
 function getSeparationAnalysis(
   yearSeparations: SeparationRow[],
   reportingDate: Date,
@@ -161,11 +165,13 @@ type SelectPage<T> = (
 
 const PAGE_SIZE = 1_000;
 
+/** Normalizes account and status strings before workforce data comparisons. */
 function normalize(value: string) {
   const normalized = value.toUpperCase().replace(/[^A-Z0-9]/g, "");
   return normalized === "FLEX" ? "FLEXAR" : normalized;
 }
 
+/** Creates date bins for the selected chart period, anchor, and reporting date. */
 function periodBins(period: WorkforcePeriod, now: Date, requestedAnchor?: string | null) {
   const today = now.toISOString().slice(0, 10);
   const anchorValue = requestedAnchor && parseWorkforceAnchor(requestedAnchor)
@@ -223,6 +229,7 @@ function periodBins(period: WorkforcePeriod, now: Date, requestedAnchor?: string
   return { bins, start, end, unit };
 }
 
+/** Finds the chart bin containing a date while excluding dates outside the reporting window. */
 function dateBinIndex(dateString: string | null, start: Date, end: Date, unit: "day" | "month", through: Date) {
   if (!dateString) return -1;
   const date = new Date(`${dateString.slice(0, 10)}T00:00:00Z`);
@@ -232,12 +239,14 @@ function dateBinIndex(dateString: string | null, start: Date, end: Date, unit: "
   return (date.getUTCFullYear() - start.getUTCFullYear()) * 12 + date.getUTCMonth() - start.getUTCMonth();
 }
 
+/** Formats a chart bin label using the selected reporting period. */
 function formatBinLabel(date: Date, period: WorkforcePeriod) {
   if (period === "Week") return date.toLocaleDateString("en", { weekday: "short", timeZone: "UTC" });
   if (period === "Month") return String(date.getUTCDate());
   return date.toLocaleDateString("en", { month: "short", timeZone: "UTC" });
 }
 
+/** Returns the company reporting date in the Asia/Manila timezone. */
 function getReportingDate() {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Manila",
@@ -245,23 +254,28 @@ function getReportingDate() {
     month: "2-digit",
     day: "2-digit",
   }).formatToParts(new Date());
+  /** Reads one date component from the Manila-local reporting date. */
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     Number(parts.find((item) => item.type === type)?.value);
   return new Date(Date.UTC(part("year"), part("month") - 1, part("day")));
 }
 
+/** Classifies source status labels as active workforce members. */
 function isActiveStatus(status: string | undefined) {
   return status === "Active" || status === "Lateral";
 }
 
+/** Classifies source status labels as employees currently on leave. */
 function isOnLeaveStatus(status: string | undefined) {
   return status === "On Leave";
 }
 
+/** Returns the display label for a known employee status or a safe fallback. */
 function statusLabel(status: string | undefined) {
   return status || "Unknown";
 }
 
+/** Fetches every row through bounded pages so summaries are not silently truncated by the database page limit. */
 async function readAllRows<T>(selectPage: SelectPage<T>) {
   const rows: T[] = [];
 
@@ -274,6 +288,7 @@ async function readAllRows<T>(selectPage: SelectPage<T>) {
   }
 }
 
+/** Checks whether an account assignment is effective now and has not ended. */
 function isCurrentAssignment(assignment: AssignmentRow, now: Date) {
   if (assignment.effective_to !== null) return false;
   if (!assignment.effective_from) return true;
@@ -282,6 +297,7 @@ function isCurrentAssignment(assignment: AssignmentRow, now: Date) {
   return !Number.isNaN(effectiveFrom) && effectiveFrom <= now.getTime();
 }
 
+/** Calculates workforce totals, movement counts, and chart points for the selected account and period. */
 function getSummary(
   employees: EmployeeRow[],
   assignments: AssignmentRow[],
@@ -311,6 +327,20 @@ function getSummary(
   const accountHireAssignments = accountId === null
     ? historicalAssignments
     : historicalAssignments.filter((assignment) => assignment.account_id === accountId);
+  const yearStartDate = `${now.getUTCFullYear()}-01-01`;
+  const reportingDay = now.toISOString().slice(0, 10);
+  const yearToDateHireIds = new Set<number>();
+  for (const employee of employees) {
+    const hireDate = employee.hire_date?.slice(0, 10);
+    if (!hireDate || hireDate < yearStartDate || hireDate > reportingDay) continue;
+    if (accountId === null || accountHireAssignments.some((assignment) =>
+      assignment.employee_id === employee.id && assignment.account_id === accountId &&
+      (!assignment.effective_from || hireDate >= assignment.effective_from.slice(0, 10)) &&
+      (!assignment.effective_to || hireDate <= assignment.effective_to.slice(0, 10)),
+    )) {
+      yearToDateHireIds.add(employee.id);
+    }
+  }
   const hireCounts = bins.map(() => 0);
   const offboardingCounts = bins.map(() => 0);
 
@@ -353,6 +383,7 @@ function getSummary(
     activeEmployees: statuses.filter(isActiveStatus).length,
     employeesOnLeave: statuses.filter(isOnLeaveStatus).length,
     recordedResignations,
+    yearToDateHires: yearToDateHireIds.size,
     offboardingHistoryAvailable,
     chart: bins.map((date, index) => ({
       date: formatBinLabel(date, period),
@@ -365,6 +396,7 @@ function getSummary(
   };
 }
 
+/** Restricts the requested chart period to the supported period values. */
 export function parseWorkforcePeriod(value: string | null): WorkforcePeriod {
   return value === "Week" || value === "Month" || value === "Quarter" || value === "Year" ? value : "Year";
 }
@@ -423,6 +455,7 @@ const getCachedWorkforceSourceRows = unstable_cache(
   { revalidate: WORKFORCE_DATA_REVALIDATE_SECONDS, tags: [WORKFORCE_DATA_CACHE_TAG] },
 );
 
+/** Loads the source tables required for workforce summaries through the shared cached reader. */
 async function readWorkforceRows() {
   const rows = await getCachedWorkforceSourceRows(process.env.SUPABASE_URL ?? "missing-supabase-url");
   return {
@@ -433,6 +466,7 @@ async function readWorkforceRows() {
   };
 }
 
+/** Filters workforce rows to the team lead’s assigned employee and account allowlist. */
 function applyWorkforceScope<T extends Awaited<ReturnType<typeof readWorkforceRows>>>(
   rows: T,
   scope?: WorkforceScope,
@@ -461,6 +495,7 @@ function applyWorkforceScope<T extends Awaited<ReturnType<typeof readWorkforceRo
   };
 }
 
+/** Builds the main dashboard summary and exit breakdown using only the optional authorized scope. */
 export async function getDashboardWorkforce(period: WorkforcePeriod, chartAnchor?: string | null, scope?: WorkforceScope) {
   const rows = applyWorkforceScope(await readWorkforceRows(), scope);
   const now = new Date();
@@ -528,6 +563,7 @@ export async function getDashboardWorkforce(period: WorkforcePeriod, chartAnchor
   };
 }
 
+/** Builds one account’s workforce and separation summaries, applying the caller’s team-lead scope when present. */
 export async function getAccountWorkforce(accountCode: string, period: WorkforcePeriod, chartAnchor?: string | null, scope?: WorkforceScope): Promise<AccountWorkforceOverview | null> {
   const rows = applyWorkforceScope(await readWorkforceRows(), scope);
   const normalizedCode = normalize(accountCode);

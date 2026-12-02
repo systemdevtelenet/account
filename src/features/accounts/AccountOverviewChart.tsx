@@ -44,6 +44,7 @@ function subscribeToReducedMotion(onChange: () => void) {
   return () => query.removeEventListener("change", onChange);
 }
 
+/** Returns the browser motion-preference snapshot used by the chart’s accessible animation setting. */
 function getReducedMotionSnapshot() {
   return window.matchMedia(REDUCED_MOTION_QUERY).matches;
 }

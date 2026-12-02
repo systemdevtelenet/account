@@ -24,6 +24,7 @@ type HeaderProps = {
   menuExpanded?: boolean;
 };
 
+/** Renders account-page header controls for navigation, search, theme, notifications, and the signed-in user. */
 export default function AccountHeader({
   initialDarkMode = false,
   onMenuClick,
@@ -42,6 +43,7 @@ export default function AccountHeader({
   const [searchOpen, setSearchOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  /** Signs out the current user and returns the browser to the login screen. */
   const handleSignOut = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     clearClientDataCache();
@@ -49,6 +51,7 @@ export default function AccountHeader({
     router.refresh();
   };
 
+  /** Toggles search between its available UI states. */
   const toggleSearch = () => {
     const nextSearchState = !searchOpen;
     setSearchOpen(nextSearchState);
@@ -59,6 +62,7 @@ export default function AccountHeader({
     }
   };
 
+  /** Toggles theme between its available UI states. */
   const toggleTheme = () => {
     const nextTheme = darkMode ? "light" : "dark";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, UserRoundX, Users, UserRoundCheck } from "lucide-react";
+import { BarChart3, CalendarDays, UserRoundX, Users } from "lucide-react";
 import AccountOverviewChart from "../accounts/AccountOverviewChart";
 import type { DashboardWorkforceSummary } from "../../lib/supabase/workforce-data";
 import type { WorkforcePeriod } from "../../lib/workforce-chart-range";
@@ -20,14 +20,25 @@ type Props = {
 };
 
 const metrics = [
-  { label: "Currently assigned", field: "totalEmployees" as const, icon: Users },
-  { label: "Active employees", field: "activeEmployees" as const, icon: UserRoundCheck },
-  { label: "Employees on leave", field: "employeesOnLeave" as const, icon: CalendarDays },
-  { label: "Attrition rate this year", field: "annualExitCount" as const, icon: UserRoundX },
+  { label: "Total employees", field: "totalEmployees" as const, icon: Users },
+  { label: "Total onboarded this year", field: "yearToDateHires" as const, icon: CalendarDays },
+  { label: "Total offboarded this year", field: "recordedResignations" as const, icon: UserRoundX },
+  { label: "Total attrition rate", field: "attritionRate" as const, icon: BarChart3 },
 ];
+
+/** Formats year-to-date workforce counts and derives attrition from recorded exits and roster size. */
+function formatMetric(field: (typeof metrics)[number]["field"], data: DashboardWorkforceSummary) {
+  if (field === "attritionRate") {
+    if (!data.offboardingHistoryAvailable || data.totalEmployees === 0) return "Unavailable";
+    return `${((data.recordedResignations / data.totalEmployees) * 100).toFixed(1)}%`;
+  }
+  if (field === "recordedResignations" && !data.offboardingHistoryAvailable) return "Unavailable";
+  return data[field].toLocaleString();
+}
 
 const panel = "dashboard-analytics-panel min-w-0 rounded-xl border p-4 sm:p-5";
 
+/** Renders the workforce KPI cards and hires-versus-exits chart for the selected reporting period. */
 export default function WorkforceOverview({
   darkMode,
   period,
@@ -48,14 +59,7 @@ export default function WorkforceOverview({
 
       <div className="dashboard-metrics mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4 md:gap-4">
         {metrics.map((metric) => {
-          const value = data?.[metric.field];
-          const formattedValue = metric.field === "annualExitCount"
-            ? value == null || !data?.totalEmployees
-              ? "Unavailable"
-              : `${((value / data.totalEmployees) * 100).toFixed(1)}%`
-            : value == null
-              ? "Unavailable"
-              : value.toLocaleString();
+          const formattedValue = data ? formatMetric(metric.field, data) : "Unavailable";
 
           return (
             <article

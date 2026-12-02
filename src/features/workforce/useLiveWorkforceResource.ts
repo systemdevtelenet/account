@@ -20,10 +20,12 @@ const CLIENT_CACHE_RESET_EVENT = "operation-system:client-data-cache-reset";
 const CLIENT_CACHE_BROADCAST_KEY = "operation-system:client-data-cache-reset";
 const clientResourceCache = new Map<string, CacheEntry>();
 
+/** Allows browser caching only for approved read-only workforce resources. */
 function canCacheOnClient(url: string) {
   return /^(?:\/api\/dashboard\/workforce|\/api\/accounts\/[^/?]+\/(?:overview|roster)|\/api\/notifications)(?:\?|$)/.test(url);
 }
 
+/** Returns a non-expired cached response for a resource URL, if one exists. */
 function getFreshClientCache<T>(url: string): { data: T; expiresAt: number } | null {
   const entry = clientResourceCache.get(url);
   if (!entry) return null;
@@ -35,6 +37,7 @@ function getFreshClientCache<T>(url: string): { data: T; expiresAt: number } | n
   return { data: structuredClone(entry.data) as T, expiresAt: entry.expiresAt };
 }
 
+/** Stores a successful workforce response with the configured client-side expiry. */
 function storeClientCache(url: string, data: unknown) {
   clientResourceCache.delete(url);
   if (clientResourceCache.size >= CLIENT_CACHE_MAX_ENTRIES) {
@@ -74,12 +77,14 @@ export default function useLiveWorkforceResource<T>(url: string) {
     let active = true;
     const cacheable = canCacheOnClient(url);
 
+    /** Schedules the next refresh only while the hook is mounted and the page is visible. */
     const scheduleNextRefresh = () => {
       if (active && !document.hidden) {
         timer = window.setTimeout(() => void load(true), REFRESH_INTERVAL_MS);
       }
     };
 
+    /** Loads fresh resource data, reuses valid cache entries, and ignores aborted requests. */
     const load = async (forceRefresh = false) => {
       activeController?.abort();
       const controller = new AbortController();
@@ -128,6 +133,7 @@ export default function useLiveWorkforceResource<T>(url: string) {
       }
     };
 
+    /** Refreshes cached or stale data when a hidden tab becomes visible again. */
     const refreshWhenVisible = () => {
       if (!document.hidden) {
         if (timer !== undefined) window.clearTimeout(timer);
@@ -135,6 +141,7 @@ export default function useLiveWorkforceResource<T>(url: string) {
       }
     };
 
+    /** Clears when session changes and notifies any active subscribers. */
     const clearWhenSessionChanges = (event: Event) => {
       if (timer !== undefined) window.clearTimeout(timer);
       const refreshResources = event instanceof CustomEvent && event.detail?.refreshResources === true;
@@ -142,6 +149,7 @@ export default function useLiveWorkforceResource<T>(url: string) {
       if (refreshResources) void load(true);
     };
 
+    /** Clears private cached data and reloads resources after a session change in another tab. */
     const clearWhenAnotherTabChangesSession = (event: StorageEvent) => {
       if (event.key === CLIENT_CACHE_BROADCAST_KEY) {
         clearWhenSessionChanges(new CustomEvent(CLIENT_CACHE_RESET_EVENT, { detail: { refreshResources: true } }));
@@ -163,5 +171,12 @@ export default function useLiveWorkforceResource<T>(url: string) {
     };
   }, [url, refreshToken]);
 
-  return { ...state, refresh: () => setRefreshToken((value) => value + 1) };
+  return {
+    ...state,
+    refresh: () => {
+      // A manual refresh must bypass the cached copy that the effect would otherwise reuse.
+      clientResourceCache.delete(url);
+      setRefreshToken((value) => value + 1);
+    },
+  };
 }

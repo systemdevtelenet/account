@@ -7,6 +7,7 @@ import type { DashboardAttritionBreakdown, SeparationAnalysisSummary } from "../
 const COLORS = ["var(--color-chart-1)", "var(--color-chart-2)", "var(--color-chart-3)", "var(--color-chart-4)", "var(--color-chart-5)", "var(--color-chart-6)"];
 const panel = "dashboard-analytics-panel min-w-0 rounded-xl border p-4 sm:p-5";
 
+/** Renders the shared separation KPI cards, quarterly exit summary, and reason breakdown charts. */
 export default function AttritionSummary({
   data,
   loading,

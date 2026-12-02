@@ -1,6 +1,7 @@
 import { getCurrentAccess } from "../../../../lib/auth/access";
 import { getDashboardWorkforce, parseWorkforcePeriod } from "../../../../lib/supabase/workforce-data";
 
+/** Returns workforce aggregates for the authenticated actor’s allowed scope, without shared caching. */
 export async function GET(request: Request) {
   const access = await getCurrentAccess();
   // Distinguish missing authentication from an authenticated user without admin access.

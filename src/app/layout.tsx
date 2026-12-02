@@ -24,6 +24,7 @@ export const metadata: Metadata = {
   },
 };
 
+/** Defines the document shell, global styles, and metadata shared by Operation System routes. */
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const cookieStore = await cookies();
   // Apply the saved theme before hydration so page colors and native controls agree.

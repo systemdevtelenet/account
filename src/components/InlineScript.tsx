@@ -1,3 +1,4 @@
+/** Renders a trusted inline script payload using the framework’s script-safe component. */
 export function InlineScript({ html }: { html: string }) {
   return (
     <script

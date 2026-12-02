@@ -8,6 +8,7 @@ type NotificationData = {
   unreadCount: number;
 };
 
+/** Displays the signed-in user’s notifications and their read state. */
 export default function NotificationPanel({ darkMode }: { darkMode: boolean }) {
   // Keep the panel in sync with notification updates while retaining the last response on refresh errors.
   const { data, loading, error } = useLiveWorkforceResource<NotificationData>("/api/notifications");
