@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ChevronLeft, ChevronRight, Download, RotateCcw, Search, UsersRound } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Download, RotateCcw, Search, UserRoundCheck, UserRoundX, Users } from "lucide-react";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import AccountSidebar from "../../components/AccountSidebar";
 import AccountHeader from "./AccountHeader";
@@ -235,10 +235,10 @@ export default function RosterListPage() {
 
         <div className="account-content space-y-5 px-4 py-5 pb-24 sm:px-7 lg:pb-8">
           <div className="account-summary-grid grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <RosterMetric label="Total employees" value={displayCount(employeeRows.length)} color="#2F6798" />
-            <RosterMetric label="Active" value={displayCount(workforceCounts.active)} color="#12b981" />
-            <RosterMetric label="On leave" value={displayCount(workforceCounts.onLeave)} color="#ffb52c" />
-            <RosterMetric label="Other statuses" value={displayCount(workforceCounts.other)} color="#fa3e65" />
+            <RosterMetric label="Total employees" value={displayCount(employeeRows.length)} icon={Users} />
+            <RosterMetric label="Active" value={displayCount(workforceCounts.active)} icon={UserRoundCheck} />
+            <RosterMetric label="On leave" value={displayCount(workforceCounts.onLeave)} icon={CalendarDays} />
+            <RosterMetric label="Other statuses" value={displayCount(workforceCounts.other)} icon={UserRoundX} />
           </div>
 
           {rosterLoading && !rosterData && <p role="status" className="text-sm text-[var(--color-muted-2)]">Loading roster from the database…</p>}
@@ -263,7 +263,7 @@ export default function RosterListPage() {
             </div>
             <div className="mt-3 overflow-x-auto">
               <div className="min-w-[1240px] text-[10px]">
-                <div className={`grid ${rosterData?.canManage ? "grid-cols-[110px_1.5fr_1fr_0.8fr_0.8fr_0.7fr_160px]" : "grid-cols-[130px_1.5fr_1fr_1fr_1fr_0.85fr]"} gap-3 rounded-md px-3 py-3 font-bold ${darkMode ? "bg-[var(--color-table-head-dark)] text-[var(--color-muted-table)]" : "bg-[var(--color-table-head-light)] text-[var(--color-muted-2)]"}`}>
+                <div className={`grid ${rosterData?.canManage ? "grid-cols-[110px_1.5fr_1fr_0.8fr_0.8fr_0.7fr_160px]" : "grid-cols-[130px_1.5fr_1fr_1fr_1fr_0.85fr]"} gap-3 rounded-md bg-[var(--color-nav)] px-3 py-3 font-bold text-[var(--color-nav-ink)]`}>
                   <span>Employee ID</span>
                   <span>Employee Name</span>
                   <span>Position</span>
@@ -390,7 +390,7 @@ export default function RosterListPage() {
             </div>
             <div className="mt-4 overflow-auto rounded-lg border border-[var(--color-rule-soft)]">
               <table className="w-full min-w-[760px] text-left text-[10px]">
-                <thead className={darkMode ? "bg-[var(--color-table-head-dark)] text-[var(--color-muted-table)]" : "bg-[var(--color-table-head-light)] text-[var(--color-muted-2)]"}>
+                <thead className="bg-[var(--color-nav)] text-[var(--color-nav-ink)]">
                   <tr>
                     {['Employee ID', 'Full Name', 'Role / Designation', 'Department', 'Site', 'Start Date', 'Status'].map((heading) => (
                       <th key={heading} className="px-3 py-3 font-bold">{heading}</th>
@@ -425,6 +425,17 @@ export default function RosterListPage() {
   );
 }
 
-function RosterMetric({ label, value, color }: { label: string; value: string; color: string }) {
-  return <article className="account-panel flex items-center gap-3 rounded-xl border border-[var(--color-rule-card)] bg-white p-4 shadow-sm"><span className="grid h-11 w-11 place-items-center rounded-full" style={{ backgroundColor: `${color}1b`, color }}><UsersRound size={21} /></span><div><p className="text-xs font-medium text-[var(--color-muted-2)]">{label}</p><strong className="mt-1 block text-2xl tabular-nums text-[var(--color-ink-strong)]">{value}</strong></div></article>;
+function RosterMetric({ label, value, icon: Icon }: { label: string; value: string; icon: typeof Users }) {
+  return (
+    <article
+      className="relative flex min-h-[100px] min-w-0 flex-col justify-center overflow-hidden rounded-xl border px-4 py-3 sm:px-5"
+      style={{ backgroundColor: "var(--color-nav)", borderColor: "var(--color-nav)", color: "var(--color-nav-ink)" }}
+    >
+      <Icon aria-hidden="true" className="pointer-events-none absolute right-[-8px] top-1/2 -translate-y-1/2" size={66} strokeWidth={1.5} style={{ color: "var(--color-nav-ink)", opacity: 0.18 }} />
+      <div className="relative z-10 max-w-[calc(100%-2.5rem)]">
+        <p className="text-xs font-medium text-white/80">{label}</p>
+        <strong className="mt-2 block truncate text-2xl font-semibold tabular-nums sm:text-[28px]">{value}</strong>
+      </div>
+    </article>
+  );
 }

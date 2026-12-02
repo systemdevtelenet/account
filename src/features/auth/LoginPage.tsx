@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "../../lib/supabase/browser";
+import { clearClientDataCache } from "../workforce/useLiveWorkforceResource";
 
 const TYPEWRITER_WORDS = ["Attrition", "Operations", "Workforce", "Insights"];
 
@@ -107,9 +108,11 @@ export default function LoginPage({ supabaseUrl, anonKey, initialError = "" }: L
         return;
       }
 
+      clearClientDataCache();
       const accessResponse = await fetch("/api/auth/access", { cache: "no-store" });
       if (!accessResponse.ok) {
         await supabase.auth.signOut();
+        clearClientDataCache(false, false);
         setErrorMessage("Your account does not have a dashboard role assigned. Contact your administrator.");
         setSubmitting(false);
         return;
@@ -132,6 +135,7 @@ export default function LoginPage({ supabaseUrl, anonKey, initialError = "" }: L
 
     setOauthLoading(true);
     setErrorMessage("");
+    clearClientDataCache(false, false);
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",

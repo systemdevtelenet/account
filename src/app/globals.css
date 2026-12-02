@@ -10,7 +10,12 @@
 
 /* Theme-aware shared rules for page shells, cards, navigation, and controls. */
 :root {
-  --color-panel: #fbfcfe;
+  --color-panel: #efeeec;
+  --color-paper: #efeeec;
+  --color-paper-2: #e7e5e2;
+  --color-rule: #cbc8c4;
+  --color-dashboard-card: #fff;
+  --shadow-panel: 0 2px 8px rgb(23 35 67 / 8%);
   --color-panel-dark: #172746;
   --color-rule-dark: #2a3b5c;
   --color-ink-dark: #edf4ff;
@@ -48,6 +53,7 @@
   --shadow-panel: 0 1px 2px rgb(23 35 67 / 5%);
   --shadow-header: 0 2px 8px rgb(23 35 67 / 10%);
   --color-scrim: rgb(10 25 45 / 48%);
+  --color-account-switcher-scrim: rgb(6 17 33 / 68%);
 }
 
 html[data-theme="dark"] {
@@ -92,6 +98,7 @@ html[data-theme="dark"] {
   --color-chart-4: #a78bfa;
   --color-chart-5: #60a5fa;
   --color-chart-6: #34d399;
+  --color-account-switcher-scrim: rgb(0 0 0 / 72%);
 }
 
 html,
@@ -302,6 +309,20 @@ a:active {
   color: var(--color-ink);
 }
 
+.account-summary-item-blue {
+  border-color: var(--color-nav);
+  background: var(--color-nav);
+  color: var(--color-nav-ink);
+}
+
+.account-summary-item-blue p:first-child {
+  color: color-mix(in srgb, var(--color-nav-ink) 82%, transparent);
+}
+
+.account-summary-item-blue p:last-child {
+  color: var(--color-nav-ink);
+}
+
 .account-settings-layout {
   width: 100%;
 }
@@ -404,8 +425,8 @@ a:active {
   position: sticky;
   top: 0;
   z-index: 1;
-  background-color: var(--color-paper-2);
-  color: var(--color-ink-2);
+  background-color: var(--color-nav);
+  color: var(--color-nav-ink);
 }
 
 .dashboard-home {
@@ -554,6 +575,289 @@ html[data-theme="dark"] .portal-header button[aria-label^="Account menu"] {
   box-shadow: none;
 }
 
+.dashboard-heading .dashboard-ai-trigger {
+  display: inline-flex;
+  min-height: 42px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid color-mix(in srgb, var(--color-dashboard-hero-ink) 30%, transparent);
+  border-radius: 999px;
+  padding: 0 16px;
+  background: var(--color-dashboard-hero);
+  color: var(--color-dashboard-hero-ink);
+  font-size: 13px;
+  font-weight: 650;
+  box-shadow: 0 2px 8px rgb(23 35 67 / 14%);
+  transition: filter 150ms ease, transform 150ms ease;
+}
+
+.dashboard-heading .dashboard-ai-trigger:hover {
+  filter: brightness(1.08);
+}
+
+.dashboard-ai-scrim {
+  position: fixed;
+  z-index: 420;
+  inset: 0;
+  border: 0;
+  background: var(--color-account-switcher-scrim);
+  cursor: default;
+}
+
+.dashboard-ai-panel {
+  position: fixed;
+  z-index: 430;
+  inset-block: 0;
+  right: 0;
+  display: flex;
+  width: min(490px, 100vw);
+  flex-direction: column;
+  border-left: 1px solid var(--color-rule);
+  background: var(--color-dashboard-card);
+  color: var(--color-ink);
+  box-shadow: -14px 0 40px rgb(15 34 61 / 18%);
+  animation: dashboard-ai-enter 220ms ease-out both;
+}
+
+.dashboard-ai-header {
+  display: flex;
+  min-height: 78px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--color-rule);
+  padding: 14px 18px;
+}
+
+.dashboard-ai-icon,
+.dashboard-ai-message-icon,
+.dashboard-ai-welcome-mark {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-nav) 12%, var(--color-dashboard-card));
+  color: var(--color-nav);
+}
+
+.dashboard-ai-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.dashboard-ai-subtitle,
+.dashboard-ai-footnote {
+  color: var(--color-muted);
+}
+
+.dashboard-ai-access {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid color-mix(in srgb, var(--color-positive) 26%, var(--color-rule));
+  border-radius: 999px;
+  padding: 5px 8px;
+  color: var(--color-positive);
+  font-size: 10px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.dashboard-ai-close {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--color-rule);
+  border-radius: 50%;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.dashboard-ai-messages {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.dashboard-ai-welcome {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.dashboard-ai-welcome-mark {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+}
+
+.dashboard-ai-suggestion {
+  min-height: 36px;
+  border: 1px solid var(--color-rule);
+  border-radius: 999px;
+  padding: 7px 11px;
+  background: var(--color-paper);
+  color: var(--color-ink-2);
+  font-size: 11px;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.dashboard-ai-suggestion:hover {
+  border-color: var(--color-nav);
+  background: color-mix(in srgb, var(--color-nav) 8%, var(--color-dashboard-card));
+}
+
+.dashboard-ai-message-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.dashboard-ai-message-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.dashboard-ai-bubble {
+  max-width: 88%;
+  border: 1px solid var(--color-rule);
+  border-radius: 14px;
+  padding: 11px 13px;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-ai-user-bubble {
+  border-color: color-mix(in srgb, var(--color-nav) 22%, var(--color-rule));
+  border-bottom-right-radius: 5px;
+  background: color-mix(in srgb, var(--color-nav) 10%, var(--color-dashboard-card));
+}
+
+.dashboard-ai-answer-bubble {
+  border-bottom-left-radius: 5px;
+  background: var(--color-paper);
+}
+
+.dashboard-ai-thinking {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 36px;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.dashboard-ai-error {
+  align-self: center;
+  border: 1px solid color-mix(in srgb, var(--color-negative) 30%, var(--color-rule));
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: color-mix(in srgb, var(--color-negative) 7%, var(--color-dashboard-card));
+  color: var(--color-negative);
+  font-size: 12px;
+}
+
+.dashboard-ai-form {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px;
+  border: 1px solid var(--color-rule);
+  border-radius: 12px;
+  padding: 5px 6px 5px 13px;
+  background: var(--color-paper);
+}
+
+.dashboard-ai-form:focus-within {
+  border-color: var(--color-nav);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-nav) 15%, transparent);
+}
+
+.dashboard-ai-form input {
+  min-width: 0;
+  min-height: 38px;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 13px;
+}
+
+.dashboard-ai-form input::placeholder {
+  color: var(--color-muted);
+}
+
+.dashboard-ai-form button {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: var(--color-nav);
+  color: var(--color-nav-ink);
+}
+
+.dashboard-ai-form button:disabled {
+  opacity: 0.45;
+}
+
+.dashboard-ai-footnote {
+  padding: 9px 16px 14px;
+  text-align: center;
+  font-size: 10px;
+}
+
+html[data-theme="dark"] .dashboard-ai-panel {
+  background: var(--color-paper);
+}
+
+@keyframes dashboard-ai-enter {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (max-width: 520px) {
+  .dashboard-ai-panel {
+    border-left: 0;
+  }
+
+  .dashboard-ai-header {
+    padding-inline: 12px;
+  }
+
+  .dashboard-ai-messages {
+    padding: 16px 12px;
+  }
+
+  .dashboard-ai-access {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-ai-panel {
+    animation: none;
+  }
+}
+
 .dashboard-metric {
   min-height: 112px;
   border-color: color-mix(in srgb, var(--color-dashboard-hero-ink) 24%, transparent);
@@ -689,6 +993,103 @@ html[data-theme="dark"] .dashboard-quarter-card {
   color: var(--color-muted);
 }
 
+.dashboard-account-switcher-trigger {
+  border-color: color-mix(in srgb, var(--color-dashboard-hero-ink) 24%, transparent);
+  background: var(--color-dashboard-hero);
+  color: var(--color-dashboard-hero-ink);
+}
+
+.dashboard-account-drawer {
+  padding-bottom: env(safe-area-inset-bottom);
+  animation: dashboard-account-drawer-in 420ms cubic-bezier(0.2, 0.78, 0.2, 1) both;
+  transform-origin: bottom center;
+}
+
+.dashboard-account-switcher-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  border: 0;
+  background: var(--color-account-switcher-scrim);
+  animation: dashboard-account-scrim-in 280ms ease-out both;
+}
+
+.dashboard-account-switcher-scrim-closing {
+  animation: dashboard-account-scrim-out 260ms ease-in both;
+}
+
+.dashboard-account-drawer-closing {
+  animation: dashboard-account-drawer-out 260ms cubic-bezier(0.45, 0, 0.8, 0.2) both;
+}
+
+.dashboard-account-scatter-in {
+  animation: dashboard-account-scatter 380ms cubic-bezier(0.18, 0.78, 0.24, 1) backwards;
+  animation-delay: var(--scatter-delay, 0ms);
+}
+
+@keyframes dashboard-account-drawer-in {
+  from {
+    opacity: 0.75;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dashboard-account-drawer-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+@keyframes dashboard-account-scrim-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dashboard-account-scrim-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes dashboard-account-scatter {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-account-drawer {
+    animation-duration: 1ms;
+  }
+
+  .dashboard-account-switcher-scrim,
+  .dashboard-account-switcher-scrim-closing {
+    animation-duration: 1ms;
+  }
+
+  .dashboard-account-scatter-in {
+    animation: none;
+  }
+}
+
+.dashboard-account-switcher-count {
+  background: color-mix(in srgb, var(--color-accent) 11%, var(--color-paper));
+  color: var(--color-ink);
+}
+
 html[data-theme="dark"] .dashboard-account-card {
   background: linear-gradient(145deg, var(--color-panel), color-mix(in srgb, var(--color-accent) 5%, var(--color-panel)));
 }
@@ -709,6 +1110,32 @@ html[data-theme="dark"] .dashboard-account-card {
   border-color: var(--color-rule-dark);
   background-color: var(--color-panel-dark);
   color: var(--color-ink-dark);
+}
+
+html:not([data-theme="dark"]) .account-screen[data-account-theme="light"] .account-panel,
+html:not([data-theme="dark"]) .account-screen[data-account-theme="light"] .account-summary-item:not(.account-summary-item-blue),
+html:not([data-theme="dark"]) .account-screen[data-account-theme="light"] .account-settings-layout form,
+html:not([data-theme="dark"]) .account-screen[data-account-theme="light"] .account-table,
+html:not([data-theme="dark"]) .account-screen[data-account-theme="light"] .account-chart,
+html:not([data-theme="dark"]) .account-screen[data-account-theme="light"] .dashboard-analytics-panel,
+html:not([data-theme="dark"]) .account-screen[data-account-theme="light"] .dashboard-quarter-card {
+  border-color: var(--color-rule);
+  background-color: var(--color-dashboard-card);
+  box-shadow: var(--shadow-panel);
+}
+
+html:not([data-theme="dark"]) .dashboard-home .dashboard-analytics-panel,
+html:not([data-theme="dark"]) .dashboard-home .dashboard-quarter-card,
+html:not([data-theme="dark"]) .account-chart[data-chart-theme="light"] {
+  border-color: var(--color-rule);
+  background-color: var(--color-dashboard-card);
+  box-shadow: var(--shadow-panel);
+}
+
+html:not([data-theme="dark"]) .dashboard-home .dashboard-account-card {
+  border-color: var(--color-rule);
+  background: var(--color-dashboard-card);
+  box-shadow: var(--shadow-panel);
 }
 
 .dashboard-analytics-muted {
@@ -1049,8 +1476,8 @@ html[data-theme="dark"] .dashboard-account-card {
 }
 
 [data-account-theme="dark"] .account-table > div:first-child {
-  background-color: var(--color-panel-dark);
-  color: var(--color-ink-dark);
+  background-color: var(--color-nav);
+  color: var(--color-nav-ink);
 }
 
 .account-settings-layout .settings-nav-button {

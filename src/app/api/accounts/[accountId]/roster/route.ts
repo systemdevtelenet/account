@@ -1,6 +1,8 @@
+import { revalidateTag } from "next/cache";
 import { getAccountRoster } from "../../../../../lib/supabase/roster-data";
 import { getCurrentAccess, isTeamLeadForAccount } from "../../../../../lib/auth/access";
 import { createSupabaseAdminClient } from "../../../../../lib/supabase/admin";
+import { WORKFORCE_DATA_CACHE_TAG } from "../../../../../lib/supabase/workforce-cache";
 
 export async function GET(
   _request: Request,
@@ -87,6 +89,7 @@ export async function POST(
       return Response.json({ error: conflict ? error.message : "Could not save this roster action." }, { status: conflict ? 409 : 500 });
     }
 
+    revalidateTag(WORKFORCE_DATA_CACHE_TAG, { expire: 0 });
     return Response.json({ movementId: data }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return Response.json({ error: "Could not save this roster action." }, { status: 500 });

@@ -1,7 +1,8 @@
 "use client";
 
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-import type { SeparationAnalysisSummary } from "../../lib/supabase/workforce-data";
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Activity, BarChart3, UserRoundX } from "lucide-react";
+import type { DashboardAttritionBreakdown, SeparationAnalysisSummary } from "../../lib/supabase/workforce-data";
 
 const COLORS = ["var(--color-chart-1)", "var(--color-chart-2)", "var(--color-chart-3)", "var(--color-chart-4)", "var(--color-chart-5)", "var(--color-chart-6)"];
 const panel = "dashboard-analytics-panel min-w-0 rounded-xl border p-4 sm:p-5";
@@ -11,7 +12,7 @@ export default function AttritionSummary({
   loading,
   showDriverCards = false,
 }: {
-  data: SeparationAnalysisSummary | null;
+  data: (SeparationAnalysisSummary & Partial<DashboardAttritionBreakdown>) | null;
   loading: boolean;
   showDriverCards?: boolean;
 }) {
@@ -25,36 +26,98 @@ export default function AttritionSummary({
   const quarterNames = ["Q1 (Jan - Mar)", "Q2 (Apr - Jun)", "Q3 (Jul - Sep)", "Q4 (Oct - Dec)"];
   const primaryDriver = ranked[0];
   const secondaryDriver = ranked[1];
+  const exitScopeCounts = data?.annualExitScopeCounts;
+  const companyExitsByAccount = data?.annualCompanyExitsByAccount;
+  const exitScopeChartData = exitScopeCounts ? [
+    { scope: "Company", exits: exitScopeCounts.company },
+    { scope: "Account", exits: exitScopeCounts.account },
+    { scope: "Unclassified", exits: exitScopeCounts.other },
+  ] : [];
 
   return (
     <div className="mt-4 grid gap-4">
       {showDriverCards && (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <article className="dashboard-analytics-panel min-w-0 rounded-xl border p-4 sm:p-5" style={{ backgroundColor: "var(--color-dashboard-hero)", borderColor: "color-mix(in srgb, var(--color-dashboard-hero-ink) 22%, transparent)" }}>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: "var(--color-hero-soft-ink)" }}>Total period exits</p>
-            <p className="mt-2 text-4xl font-bold leading-none tracking-tight tabular-nums" style={{ color: "var(--color-dashboard-hero-ink)" }}>
-              {data ? total.toLocaleString() : loading ? "—" : "Unavailable"}
-            </p>
+          <article className="dashboard-analytics-panel relative min-w-0 overflow-hidden rounded-xl border p-4 sm:p-5" style={{ backgroundColor: "var(--color-dashboard-hero)", borderColor: "color-mix(in srgb, var(--color-dashboard-hero-ink) 22%, transparent)" }}>
+            <UserRoundX aria-hidden="true" className="pointer-events-none absolute right-[-8px] top-1/2 -translate-y-1/2" size={66} strokeWidth={1.5} style={{ color: "var(--color-dashboard-hero-ink)", opacity: 0.18 }} />
+            <div className="relative z-10 max-w-[calc(100%-2.5rem)]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: "var(--color-hero-soft-ink)" }}>Total period exits</p>
+              <p className="mt-2 text-4xl font-bold leading-none tracking-tight tabular-nums" style={{ color: "var(--color-dashboard-hero-ink)" }}>
+                {data ? total.toLocaleString() : loading ? "—" : "Unavailable"}
+              </p>
+            </div>
           </article>
-          <article className="dashboard-analytics-panel min-w-0 rounded-xl border p-4 sm:p-5" style={{ backgroundColor: "var(--color-dashboard-hero)", borderColor: "color-mix(in srgb, var(--color-dashboard-hero-ink) 22%, transparent)" }}>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: "var(--color-hero-soft-ink)" }}>Primary separation driver (#1)</p>
-            <p className="mt-2 truncate text-[22px] font-bold leading-tight tracking-tight" style={{ color: "var(--color-dashboard-hero-ink)" }}>
-              {primaryDriver ? `#1 ${primaryDriver.label.toUpperCase()}` : loading ? "Loading…" : "No recorded driver"}
-            </p>
-            <p className="mt-1 text-xs" style={{ color: "var(--color-hero-soft-ink)" }}>
-              {primaryDriver ? `${primaryDriver.count.toLocaleString()} Exits (${primaryDriver.share.toFixed(2)}%)` : "—"}
-            </p>
+          <article className="dashboard-analytics-panel relative min-w-0 overflow-hidden rounded-xl border p-4 sm:p-5" style={{ backgroundColor: "var(--color-dashboard-hero)", borderColor: "color-mix(in srgb, var(--color-dashboard-hero-ink) 22%, transparent)" }}>
+            <BarChart3 aria-hidden="true" className="pointer-events-none absolute right-[-8px] top-1/2 -translate-y-1/2" size={66} strokeWidth={1.5} style={{ color: "var(--color-dashboard-hero-ink)", opacity: 0.18 }} />
+            <div className="relative z-10 max-w-[calc(100%-2.5rem)]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: "var(--color-hero-soft-ink)" }}>Primary separation driver (#1)</p>
+              <p className="mt-2 truncate text-[22px] font-bold leading-tight tracking-tight" style={{ color: "var(--color-dashboard-hero-ink)" }}>
+                {primaryDriver ? `#1 ${primaryDriver.label.toUpperCase()}` : loading ? "Loading…" : "No recorded driver"}
+              </p>
+              <p className="mt-1 text-xs" style={{ color: "var(--color-hero-soft-ink)" }}>
+                {primaryDriver ? `${primaryDriver.count.toLocaleString()} Exits (${primaryDriver.share.toFixed(2)}%)` : "—"}
+              </p>
+            </div>
           </article>
-          <article className="dashboard-analytics-panel min-w-0 rounded-xl border p-4 sm:p-5" style={{ backgroundColor: "var(--color-dashboard-hero)", borderColor: "color-mix(in srgb, var(--color-dashboard-hero-ink) 22%, transparent)" }}>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: "var(--color-hero-soft-ink)" }}>Secondary driver (#2)</p>
-            <p className="mt-2 truncate text-[22px] font-bold leading-tight tracking-tight" style={{ color: "var(--color-dashboard-hero-ink)" }}>
-              {secondaryDriver ? `#2 ${secondaryDriver.label.toUpperCase()}` : loading ? "Loading…" : "No second driver"}
-            </p>
-            <p className="mt-1 text-xs" style={{ color: "var(--color-hero-soft-ink)" }}>
-              {secondaryDriver ? `${secondaryDriver.count.toLocaleString()} Exits (${secondaryDriver.share.toFixed(2)}%)` : "—"}
-            </p>
+          <article className="dashboard-analytics-panel relative min-w-0 overflow-hidden rounded-xl border p-4 sm:p-5" style={{ backgroundColor: "var(--color-dashboard-hero)", borderColor: "color-mix(in srgb, var(--color-dashboard-hero-ink) 22%, transparent)" }}>
+            <Activity aria-hidden="true" className="pointer-events-none absolute right-[-8px] top-1/2 -translate-y-1/2" size={66} strokeWidth={1.5} style={{ color: "var(--color-dashboard-hero-ink)", opacity: 0.18 }} />
+            <div className="relative z-10 max-w-[calc(100%-2.5rem)]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: "var(--color-hero-soft-ink)" }}>Secondary driver (#2)</p>
+              <p className="mt-2 truncate text-[22px] font-bold leading-tight tracking-tight" style={{ color: "var(--color-dashboard-hero-ink)" }}>
+                {secondaryDriver ? `#2 ${secondaryDriver.label.toUpperCase()}` : loading ? "Loading…" : "No second driver"}
+              </p>
+              <p className="mt-1 text-xs" style={{ color: "var(--color-hero-soft-ink)" }}>
+                {secondaryDriver ? `${secondaryDriver.count.toLocaleString()} Exits (${secondaryDriver.share.toFixed(2)}%)` : "—"}
+              </p>
+            </div>
           </article>
         </div>
+      )}
+
+      {exitScopeCounts && companyExitsByAccount && (
+        <section className={panel} aria-labelledby="attrition-scope-heading">
+          <div>
+            <h3 id="attrition-scope-heading" className="text-sm font-bold">Company and account attrition</h3>
+            <p className="dashboard-analytics-muted mt-1 text-xs">
+              Compare company exits with exits recorded at account level.
+            </p>
+          </div>
+          <div className="mt-5 grid gap-6 lg:grid-cols-2">
+            <div>
+              <h4 className="text-xs font-semibold">Exit scope this year</h4>
+              <div className="mt-3 h-[220px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={exitScopeChartData} layout="vertical" margin={{ top: 4, right: 18, bottom: 4, left: 8 }}>
+                    <CartesianGrid horizontal={false} stroke="var(--color-rule)" strokeDasharray="3 3" />
+                    <XAxis type="number" allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "var(--color-muted)", fontSize: 11 }} />
+                    <YAxis type="category" dataKey="scope" width={112} axisLine={false} tickLine={false} tick={{ fill: "var(--color-muted)", fontSize: 11 }} />
+                    <Tooltip cursor={{ fill: "var(--color-paper-2)" }} contentStyle={{ backgroundColor: "var(--color-paper)", border: "1px solid var(--color-rule)", borderRadius: 10, color: "var(--color-ink)" }} formatter={(value) => [Number(value).toLocaleString(), "Exits"]} />
+                    <Bar dataKey="exits" fill="var(--color-chart-primary)" radius={[0, 5, 5, 0]} maxBarSize={28} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div>
+              <h4 className="text-xs font-semibold">Company exits by last assigned account</h4>
+              {companyExitsByAccount.length ? (
+                <div className="mt-3 w-full" style={{ height: Math.max(180, companyExitsByAccount.length * 34) }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={companyExitsByAccount} layout="vertical" margin={{ top: 4, right: 18, bottom: 4, left: 8 }}>
+                      <CartesianGrid horizontal={false} stroke="var(--color-rule)" strokeDasharray="3 3" />
+                      <XAxis type="number" allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "var(--color-muted)", fontSize: 11 }} />
+                      <YAxis type="category" dataKey="accountName" width={132} axisLine={false} tickLine={false} tick={{ fill: "var(--color-muted)", fontSize: 11 }} />
+                      <Tooltip cursor={{ fill: "var(--color-paper-2)" }} contentStyle={{ backgroundColor: "var(--color-paper)", border: "1px solid var(--color-rule)", borderRadius: 10, color: "var(--color-ink)" }} formatter={(value) => [Number(value).toLocaleString(), "Company exits"]} />
+                      <Bar dataKey="count" fill="var(--color-chart-1)" radius={[0, 5, 5, 0]} maxBarSize={24} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                <p className="dashboard-analytics-muted mt-3 text-xs">No company exits recorded this year.</p>
+              )}
+            </div>
+          </div>
+        </section>
       )}
 
       <section className={panel} aria-labelledby="quarterly-attrition-heading">

@@ -5,9 +5,14 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   BarChart3,
+  CalendarDays,
   Search,
+  UserRoundCheck,
+  UserRoundX,
+  Users,
   UsersRound,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import AccountSidebar from "../../components/AccountSidebar";
 import AccountHeader from "./AccountHeader";
 import AccountOverviewChart from "./AccountOverviewChart";
@@ -22,13 +27,16 @@ type AccountDashboardPageProps = {
   accountCode: string;
 };
 
-function KpiCard({ label, value }: { label: string; value: string }) {
+function KpiCard({ label, value, icon: Icon }: { label: string; value: string; icon: LucideIcon }) {
   return (
-    <article className="account-summary-item min-w-0 py-2 sm:py-3">
-      <p className="text-xs text-[var(--color-muted)]">{label}</p>
-      <p className="mt-2 truncate text-2xl font-semibold tabular-nums text-[var(--color-ink)] sm:text-[28px]">
-        {value}
-      </p>
+    <article className="account-summary-item account-summary-item-blue relative flex min-h-[112px] min-w-0 flex-col justify-center overflow-hidden py-2 sm:py-3">
+      <Icon aria-hidden="true" className="pointer-events-none absolute right-[-8px] top-1/2 -translate-y-1/2 text-[var(--color-nav-ink)] opacity-[0.18]" size={66} strokeWidth={1.5} />
+      <div className="relative z-10 max-w-[calc(100%-2.5rem)]">
+        <p className="text-xs">{label}</p>
+        <p className="mt-2 truncate text-2xl font-semibold tabular-nums sm:text-[28px]">
+          {value}
+        </p>
+      </div>
     </article>
   );
 }
@@ -101,10 +109,10 @@ export default function AccountDashboardPage({
           <section aria-labelledby="workforce-snapshot-heading">
             <h2 id="workforce-snapshot-heading" className="mb-3 text-base font-semibold">Workforce snapshot</h2>
             <div className="account-summary-grid grid grid-cols-2 gap-3 xl:grid-cols-4">
-              <KpiCard label="Currently assigned" value={data ? String(data.totalEmployees) : loading ? "—" : "Unavailable"} />
-              <KpiCard label="Active employees" value={data ? String(data.activeEmployees) : loading ? "—" : "Unavailable"} />
-              <KpiCard label="Employees on leave" value={data ? String(data.employeesOnLeave) : loading ? "—" : "Unavailable"} />
-              <KpiCard label="Recorded account exits this year" value={data ? data.offboardingHistoryAvailable ? String(data.recordedResignations) : "Unavailable" : loading ? "—" : "Unavailable"} />
+              <KpiCard icon={Users} label="Currently assigned" value={data ? String(data.totalEmployees) : loading ? "—" : "Unavailable"} />
+              <KpiCard icon={UserRoundCheck} label="Active employees" value={data ? String(data.activeEmployees) : loading ? "—" : "Unavailable"} />
+              <KpiCard icon={CalendarDays} label="Employees on leave" value={data ? String(data.employeesOnLeave) : loading ? "—" : "Unavailable"} />
+              <KpiCard icon={UserRoundX} label="Recorded account exits this year" value={data ? data.offboardingHistoryAvailable ? String(data.recordedResignations) : "Unavailable" : loading ? "—" : "Unavailable"} />
             </div>
           </section>
 
@@ -192,7 +200,7 @@ export default function AccountDashboardPage({
                 />
               </label>
               <div className="account-table mt-2 overflow-hidden rounded-lg border border-[var(--color-rule-soft-3)]">
-                <div className="grid grid-cols-[.8fr_1.7fr_1fr_.8fr] bg-[var(--color-table-head-cool)] px-2 py-2 text-[8px] font-bold text-[var(--color-muted-2)] sm:px-3">
+                <div className="grid grid-cols-[.8fr_1.7fr_1fr_.8fr] bg-[var(--color-nav)] px-2 py-2 text-[8px] font-bold text-[var(--color-nav-ink)] sm:px-3">
                   <span>ID</span>
                   <span>NAME</span>
                   <span>ROLE</span>

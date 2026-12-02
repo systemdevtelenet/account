@@ -1,6 +1,8 @@
 import "server-only";
 
+import { unstable_cache } from "next/cache";
 import { createSupabaseAdminClient } from "./admin";
+import { WORKFORCE_DATA_CACHE_TAG, WORKFORCE_DATA_REVALIDATE_SECONDS } from "./workforce-cache";
 import { getAccountRoutes } from "../workforce-routes";
 import { normalizeWorkforceAnchor, parseWorkforceAnchor, type WorkforcePeriod } from "../workforce-chart-range";
 import type { WorkforceScope } from "../workforce-scope";
@@ -31,7 +33,12 @@ export type SeparationAnalysisSummary = {
   annualSeparationReasons: Array<{ label: string; count: number }>;
 };
 
-export type DashboardWorkforceSummary = WorkforceSummary & SeparationAnalysisSummary;
+export type DashboardAttritionBreakdown = {
+  annualExitScopeCounts: { company: number; account: number; lob: number; other: number };
+  annualCompanyExitsByAccount: Array<{ accountId: number | null; accountName: string; count: number }>;
+};
+
+export type DashboardWorkforceSummary = WorkforceSummary & SeparationAnalysisSummary & DashboardAttritionBreakdown;
 
 export type WorkforceAccount = {
   accountId: number;
@@ -60,6 +67,7 @@ type AccountRow = {
   account_id: number;
   account_code: string;
   account_name: string | null;
+  is_active: boolean;
 };
 
 type EmployeeRow = {
@@ -361,50 +369,67 @@ export function parseWorkforcePeriod(value: string | null): WorkforcePeriod {
   return value === "Week" || value === "Month" || value === "Quarter" || value === "Year" ? value : "Year";
 }
 
-async function readWorkforceRows() {
-  const supabase = createSupabaseAdminClient();
-  const [accounts, employees, assignments, separationHistory, statuses, positions] = await Promise.all([
-    readAllRows<AccountRow>((from, to) => supabase
-      .from("accounts")
-      .select("account_id,account_code,account_name", { count: "exact" })
-      .eq("is_active", true)
-      .order("account_id")
-      .range(from, to)),
-    readAllRows<EmployeeRow>((from, to) => supabase
-      .from("employees")
-      .select("id,employee_code,employee_name,hire_date,status_id,position_id", { count: "exact" })
-      .order("id")
-      .range(from, to)),
-    readAllRows<AssignmentRow>((from, to) => supabase
-      .from("employee_assignments")
-      .select("employee_id,account_id,effective_from,effective_to", { count: "exact" })
-      .order("assignment_id")
-      .range(from, to)),
-    readAllRows<SeparationRow>((from, to) => supabase
-      .from("operation_system_attrition_events")
-      .select("id,employee_id,reason,separation_date,from_account_id,to_account_id,exit_scope", { count: "exact" })
-      .order("id")
-      .range(from, to)),
-    readAllRows<{ status_id: number; status_name: string }>((from, to) => supabase
-      .from("statuses")
-      .select("status_id,status_name", { count: "exact" })
-      .order("status_id")
-      .range(from, to)),
-    readAllRows<{ position_id: number; position_name: string }>((from, to) => supabase
-      .from("positions")
-      .select("position_id,position_name", { count: "exact" })
-      .order("position_id")
-      .range(from, to)),
-  ]);
+const getCachedWorkforceSourceRows = unstable_cache(
+  async (databaseUrl: string) => {
+    if (!databaseUrl || databaseUrl !== process.env.SUPABASE_URL) {
+      throw new Error("The workforce cache database key does not match this deployment.");
+    }
+    const supabase = createSupabaseAdminClient();
+    const [allAccounts, employees, assignments, separationHistory, statuses, positions] = await Promise.all([
+      readAllRows<AccountRow>((from, to) => supabase
+        .from("accounts")
+        .select("account_id,account_code,account_name,is_active", { count: "exact" })
+        .order("account_id")
+        .range(from, to)),
+      readAllRows<EmployeeRow>((from, to) => supabase
+        .from("employees")
+        .select("id,employee_code,employee_name,hire_date,status_id,position_id", { count: "exact" })
+        .order("id")
+        .range(from, to)),
+      readAllRows<AssignmentRow>((from, to) => supabase
+        .from("employee_assignments")
+        .select("employee_id,account_id,effective_from,effective_to", { count: "exact" })
+        .order("assignment_id")
+        .range(from, to)),
+      readAllRows<SeparationRow>((from, to) => supabase
+        .from("operation_system_attrition_events")
+        .select("id,employee_id,reason,separation_date,from_account_id,to_account_id,exit_scope", { count: "exact" })
+        .order("id")
+        .range(from, to)),
+      readAllRows<{ status_id: number; status_name: string }>((from, to) => supabase
+        .from("statuses")
+        .select("status_id,status_name", { count: "exact" })
+        .order("status_id")
+        .range(from, to)),
+      readAllRows<{ position_id: number; position_name: string }>((from, to) => supabase
+        .from("positions")
+        .select("position_id,position_name", { count: "exact" })
+        .order("position_id")
+        .range(from, to)),
+    ]);
 
+    return {
+      accounts: allAccounts.filter((account) => account.is_active),
+      allAccounts,
+      employees,
+      assignments,
+      separations: separationHistory,
+      offboardingHistoryAvailable: separationHistory.length > 0,
+      statuses,
+      positions,
+    };
+  },
+  ["workforce-source-rows-v1"],
+  { revalidate: WORKFORCE_DATA_REVALIDATE_SECONDS, tags: [WORKFORCE_DATA_CACHE_TAG] },
+);
+
+async function readWorkforceRows() {
+  const rows = await getCachedWorkforceSourceRows(process.env.SUPABASE_URL ?? "missing-supabase-url");
   return {
-    accounts,
-    employees,
-    assignments,
-    separations: separationHistory,
-    offboardingHistoryAvailable: separationHistory.length > 0,
-    statusNames: new Map(statuses.map((row) => [row.status_id, row.status_name])),
-    positionNames: new Map(positions.map((row) => [row.position_id, row.position_name])),
+    ...rows,
+    accounts: rows.accounts.filter((account) => account.is_active),
+    statusNames: new Map(rows.statuses.map((row) => [row.status_id, row.status_name])),
+    positionNames: new Map(rows.positions.map((row) => [row.position_id, row.position_name])),
   };
 }
 
@@ -425,6 +450,7 @@ function applyWorkforceScope<T extends Awaited<ReturnType<typeof readWorkforceRo
   return {
     ...rows,
     accounts,
+    allAccounts: rows.allAccounts.filter((account) => allowedAccounts.has(normalize(account.account_code))),
     employees: rows.employees.filter((employee) => allowedEmployeeIds.has(employee.id)),
     assignments: rows.assignments.filter((assignment) =>
       memberIdsByAccountId.get(assignment.account_id ?? -1)?.has(assignment.employee_id) ?? false,
@@ -463,14 +489,41 @@ export async function getDashboardWorkforce(period: WorkforcePeriod, chartAnchor
   }).filter((account) => account.totalEmployees > 0);
 
   const year = reportingDate.getUTCFullYear();
-  const yearSeparations = rows.separations.filter((event) =>
-    isCountedExit(event, null) && event.separation_date?.slice(0, 4) === String(year) && event.separation_date.slice(0, 10) <= reportingDate.toISOString().slice(0, 10),
+  const reportingDay = reportingDate.toISOString().slice(0, 10);
+  const yearExitEvents = rows.separations.filter((event) =>
+    event.separation_date?.slice(0, 4) === String(year) && event.separation_date.slice(0, 10) <= reportingDay,
   );
+  const yearSeparations = yearExitEvents.filter((event) => isCountedExit(event, null));
+  const annualExitScopeCounts = {
+    company: yearExitEvents.filter((event) => event.exit_scope === "company").length,
+    account: yearExitEvents.filter((event) => event.exit_scope === "account").length,
+    lob: yearExitEvents.filter((event) => event.exit_scope === "lob").length,
+    other: yearExitEvents.filter((event) => !["company", "account", "lob"].includes(event.exit_scope)).length,
+  };
+  const companyExitCountsByAccount = new Map<number | null, number>();
+  for (const event of yearSeparations) {
+    companyExitCountsByAccount.set(event.from_account_id, (companyExitCountsByAccount.get(event.from_account_id) ?? 0) + 1);
+  }
+  const annualCompanyExitsByAccount = [...companyExitCountsByAccount]
+    .map(([accountId, count]) => {
+      const account = accountId === null
+        ? null
+        : rows.allAccounts.find((candidate) => candidate.account_id === accountId);
+      const accountName = accountId === null
+        ? "No account recorded"
+        : account
+          ? `${account.account_name || account.account_code}${account.is_active ? "" : " (inactive)"}`
+          : "Unknown account";
+      return { accountId, accountName, count };
+    })
+    .sort((left, right) => right.count - left.count || left.accountName.localeCompare(right.accountName));
   const separationAnalysis = getSeparationAnalysis(yearSeparations, reportingDate, rows.offboardingHistoryAvailable);
 
   return {
     ...summary,
     ...separationAnalysis,
+    annualExitScopeCounts,
+    annualCompanyExitsByAccount,
     accounts,
   };
 }

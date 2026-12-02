@@ -2,16 +2,19 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { usePathname } from "next/navigation";
 import useCurrentRole from "../features/auth/useCurrentRole";
 import {
   ArrowLeft,
   BarChart3,
-  CircleHelp,
   Home,
+  LogOut,
   Settings,
   UsersRound,
 } from "lucide-react";
+import UserAvatar from "./UserAvatar";
+import { clearClientDataCache } from "../features/workforce/useLiveWorkforceResource";
 
 /**
  * Shared navigation for every account dashboard route.
@@ -31,7 +34,8 @@ export default function AccountSidebar({
   onClose,
 }: AccountSidebarProps) {
   const pathname = usePathname();
-  const { isSingleAccountTeamLead } = useCurrentRole();
+  const router = useRouter();
+  const { isSingleAccountTeamLead, displayName, roleLabel, avatarUrl, initials } = useCurrentRole();
   const hideHomeLink = isSingleAccountTeamLead;
   // Account routes use either a fixed three-segment path or a dynamic account ID.
   // Preserve the correct root depth so every navigation destination stays in
@@ -54,6 +58,13 @@ export default function AccountSidebar({
   const isRosterActive = pathname === rosterPath;
   const isSettingsActive = pathname === settingsPath;
 
+  const handleSignOut = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    clearClientDataCache();
+    router.replace("/login");
+    router.refresh();
+  };
+
   return (
     <>
       {/* The backdrop is controlled by the mobile drawer styles and state. */}
@@ -69,7 +80,7 @@ export default function AccountSidebar({
         id="account-sidebar"
         // CSS reads this attribute to switch between expanded and collapsed layouts.
         data-collapsed={collapsed}
-        className="account-sidebar fixed inset-y-0 left-0 z-40 hidden w-[220px] border-r px-4 py-5 lg:block"
+        className="account-sidebar fixed inset-y-0 left-0 z-40 hidden w-[220px] flex-col border-r px-4 py-5 lg:flex"
       >
         {hideHomeLink ? (
           <div className="account-sidebar-brand flex min-h-11 items-center gap-3 rounded-lg px-2">
@@ -166,18 +177,21 @@ export default function AccountSidebar({
             <Settings size={18} /> <span className="account-sidebar-label">Settings</span>
           </Link>
         </nav>
-        <div
-          className={`absolute right-3 bottom-16 left-3 rounded-lg px-2 py-3 ${
-            "bg-white/10"
-          }`}
-        >
-          <div className="flex gap-2">
-            <CircleHelp className="text-white" size={18} />
-            <div>
-              <p className="text-[10px] font-bold">Need Help?</p>
-              <p className="text-[9px] text-[var(--color-muted-dim)]">Contact Support</p>
-            </div>
+        <div className="account-sidebar-profile mt-auto flex min-h-14 shrink-0 items-center gap-2 rounded-lg px-2 py-2">
+          <UserAvatar avatarUrl={avatarUrl} initials={initials} />
+          <div className="account-sidebar-label min-w-0 flex-1">
+            <p className="truncate text-xs font-semibold leading-4">{displayName}</p>
+            <p className="truncate text-[10px] leading-4 text-white/75">{roleLabel}</p>
           </div>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            aria-label="Sign out"
+            title="Sign out"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            <LogOut aria-hidden="true" size={17} />
+          </button>
         </div>
       </aside>
 
