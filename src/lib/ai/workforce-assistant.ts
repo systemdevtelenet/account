@@ -46,7 +46,6 @@ async function loadTrafficLightsContext(actor: AllowedActor, accountCode?: strin
 export async function getWorkforceAssistantContext(
   actor: AllowedActor,
   accountCode?: string,
-  options: { includeTrafficLights?: boolean } = {},
 ) {
   const scope = actor.role === "team-lead" ? actor.workforceScope : undefined;
   const reportingYear = Number(new Intl.DateTimeFormat("en-US", {
@@ -58,7 +57,7 @@ export async function getWorkforceAssistantContext(
     if (!isTeamLeadForAccount(actor, accountCode)) return null;
     const [data, trafficLights] = await Promise.all([
       getAccountWorkforce(accountCode, "Year", undefined, scope),
-      options.includeTrafficLights ? loadTrafficLightsContext(actor, accountCode) : Promise.resolve(undefined),
+      loadTrafficLightsContext(actor, accountCode),
     ]);
     if (!data) return null;
 
@@ -82,7 +81,7 @@ export async function getWorkforceAssistantContext(
 
   const [data, trafficLights] = await Promise.all([
     getDashboardWorkforce("Year", undefined, scope),
-    options.includeTrafficLights ? loadTrafficLightsContext(actor) : Promise.resolve(undefined),
+    loadTrafficLightsContext(actor),
   ]);
 
   return {
