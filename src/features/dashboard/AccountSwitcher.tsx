@@ -12,6 +12,7 @@ type AccountSwitcherProps = {
   onOpen: (account: AccountCard, source: HTMLButtonElement) => void;
 };
 
+/** Renders the floating account picker with search, account counts, and close behavior. */
 export default function AccountSwitcher({ accounts, loading, error, searchTerm = "", onOpen }: AccountSwitcherProps) {
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -32,12 +33,14 @@ export default function AccountSwitcher({ accounts, loading, error, searchTerm =
       return;
     }
 
+    /** Closes on outside pointer and performs the associated cleanup. */
     const closeOnOutsidePointer = (event: PointerEvent) => {
       if (closing) return;
       if (event.target instanceof Node && !drawerRef.current?.contains(event.target)) {
         setClosing(true);
       }
     };
+    /** Closes on escape and performs the associated cleanup. */
     const closeOnEscape = (event: KeyboardEvent) => {
       if (!closing && event.key === "Escape") {
         restoreFocusRef.current = true;

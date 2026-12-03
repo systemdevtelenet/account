@@ -1,6 +1,7 @@
 import { getCurrentAccess } from "../../../lib/auth/access";
 import { getEmployeeNotifications } from "../../../lib/supabase/notification-data";
 
+/** Loads notifications for the signed-in employee and marks the response private. */
 export async function GET() {
   const access = await getCurrentAccess();
   // Keep authentication and authorization failures distinct for the client.

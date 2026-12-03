@@ -15,6 +15,7 @@ type LoginPageProps = {
   initialError?: string;
 };
 
+/** Renders the Operation System sign-in form and handles credential-based or provider-based authentication. */
 export default function LoginPage({ supabaseUrl, anonKey, initialError = "" }: LoginPageProps) {
   const router = useRouter();
   const supabase = useMemo(
@@ -35,6 +36,7 @@ export default function LoginPage({ supabaseUrl, anonKey, initialError = "" }: L
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    /** Updates motion preference and notifies the relevant application state. */
     const updateMotionPreference = () => setReduceMotion(mediaQuery.matches);
     updateMotionPreference();
     mediaQuery.addEventListener("change", updateMotionPreference);
@@ -72,6 +74,7 @@ export default function LoginPage({ supabaseUrl, anonKey, initialError = "" }: L
   }, [lockoutSeconds]);
 
   useEffect(() => {
+    /** Re-checks session state when the browser restores this page from its back-forward cache. */
     const handlePageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
       fetch("/api/auth/access", { cache: "no-store" })
@@ -85,6 +88,7 @@ export default function LoginPage({ supabaseUrl, anonKey, initialError = "" }: L
     return () => window.removeEventListener("pageshow", handlePageShow);
   }, []);
 
+  /** Validates the submitted credentials, signs in, and navigates to the actor’s authorized destination. */
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting || lockoutSeconds > 0) return;
@@ -127,6 +131,7 @@ export default function LoginPage({ supabaseUrl, anonKey, initialError = "" }: L
     }
   }
 
+  /** Starts the configured Google sign-in flow and reports provider errors to the user. */
   async function handleGoogleLogin() {
     if (!supabase) {
       setErrorMessage("Supabase login is not configured. Check the project URL and anon key.");

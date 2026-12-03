@@ -28,6 +28,7 @@ type DashboardAccounts = {
   error: string;
 };
 
+/** Loads authorized dashboard totals and account cards for the current chart period and anchor. */
 export default function useDashboardAccounts(period: string, anchor: string): DashboardAccounts {
   const { data, loading, error } = useLiveWorkforceResource<DashboardWorkforceData>(
     `/api/dashboard/workforce?period=${encodeURIComponent(period)}&anchor=${encodeURIComponent(anchor)}`,
@@ -47,6 +48,7 @@ export default function useDashboardAccounts(period: string, anchor: string): Da
       activeEmployees: data.activeEmployees,
       employeesOnLeave: data.employeesOnLeave,
       recordedResignations: data.recordedResignations,
+      yearToDateHires: data.yearToDateHires,
       offboardingHistoryAvailable: data.offboardingHistoryAvailable,
       annualExitCount: data.annualExitCount,
       chart: data.chart,

@@ -10,6 +10,7 @@ type AccessResponse = {
   avatarUrl: string | null;
 };
 
+/** Builds a safe avatar fallback from the available employee name or email. */
 function buildInitials(name: string | null, email: string | null, fallback: string) {
   const source = name?.trim()
     || email?.split("@")[0]?.replace(/[._-]+/g, " ").trim()
@@ -21,6 +22,7 @@ function buildInitials(name: string | null, email: string | null, fallback: stri
   return fallback;
 }
 
+/** Loads the current actor’s role and profile data for client-side navigation and display. */
 export default function useCurrentRole() {
   const [roleLabel, setRoleLabel] = useState("Account User");
   const [displayName, setDisplayName] = useState("Account User");

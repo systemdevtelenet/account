@@ -31,15 +31,18 @@ export type AccessResult =
   | { status: "denied" }
   | { status: "allowed"; actor: AccessActor };
 
+/** Normalizes database role labels before applying role-based access rules. */
 function normalizeRole(role: string) {
   return role.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
+/** Normalizes account codes so aliases compare consistently in authorization checks. */
 function normalizeAccount(accountCode: string) {
   const normalized = accountCode.toUpperCase().replace(/[^A-Z0-9]/g, "");
   return normalized === "FLEX" ? "FLEXAR" : normalized;
 }
 
+/** Checks whether the actor is an administrator or is assigned access to the requested account. */
 export function isTeamLeadForAccount(actor: AccessActor, accountCode: string) {
   return actor.role === "admin" || actor.workforceScope.accounts.some(({ accountCode: managedCode }) =>
     normalizeAccount(managedCode) === normalizeAccount(accountCode),
@@ -48,6 +51,7 @@ export function isTeamLeadForAccount(actor: AccessActor, accountCode: string) {
 
 type EmployeeIdentity = { id: number; name: string | null; avatarUrl: string | null };
 
+/** Maps a confirmed authenticated email to exactly one employee record before trusting database role data. */
 async function resolveEmployeeIdentity(
   admin: ReturnType<typeof createSupabaseAdminClient>,
   userEmail: string | undefined,
@@ -81,16 +85,19 @@ async function resolveEmployeeIdentity(
   };
 }
 
+/** Recognizes the supported database labels for team-lead roles. */
 function isTeamLeadRole(role: string) {
   return ["TL", "TEAMLEAD", "TEAMLEADER"].includes(normalizeRole(role));
 }
 
+/** Checks whether an assignment link is effective on the current reporting date. */
 function isCurrentLink(effectiveFrom: string | null, now: Date) {
   if (!effectiveFrom) return true;
   const startsAt = Date.parse(effectiveFrom);
   return !Number.isNaN(startsAt) && startsAt <= now.getTime();
 }
 
+/** Builds the team lead’s account and employee allowlist from active assignment records. */
 async function resolveTeamLeadScope(
   admin: ReturnType<typeof createSupabaseAdminClient>,
   employeeId: number,
@@ -126,6 +133,7 @@ async function resolveTeamLeadScope(
   };
 }
 
+/** Selects a usable avatar URL from the supported authenticated user metadata fields. */
 export function readAvatarUrl(metadata: Record<string, unknown> | undefined) {
   for (const key of ["avatar_url", "picture", "avatar", "photo"]) {
     const value = metadata?.[key];
@@ -142,6 +150,7 @@ export function readAvatarUrl(metadata: Record<string, unknown> | undefined) {
   return null;
 }
 
+/** Verifies the session identity, resolves its employee record, and derives the actor’s permitted workforce scope. */
 export async function resolveUserAccess(
   userId: string,
   userEmail?: string,
@@ -232,6 +241,7 @@ export const getCurrentAccess = cache(async (): Promise<AccessResult> => {
   }
 });
 
+/** Redirects unauthenticated or unauthorized requests and returns the verified actor. */
 export async function requireDashboardUser() {
   const access = await getCurrentAccess();
   if (access.status === "unauthenticated") redirect("/login");
@@ -239,12 +249,14 @@ export async function requireDashboardUser() {
   return access.actor;
 }
 
+/** Requires dashboard access and redirects single-account team leads to their account dashboard. */
 export async function requireDashboardHome() {
   const actor = await requireDashboardUser();
   if (actor.role === "team-lead" && actor.workforceScope.accounts.length === 1) redirect(actor.destination);
   return actor;
 }
 
+/** Requires dashboard authentication and redirects actors who cannot access the requested account. */
 export async function requireAccountAccess(accountCode: string) {
   const actor = await requireDashboardUser();
   if (!isTeamLeadForAccount(actor, accountCode)) redirect(actor.destination);

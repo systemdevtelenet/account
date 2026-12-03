@@ -1,6 +1,7 @@
 import { getCurrentAccess, isTeamLeadForAccount } from "../../../../../lib/auth/access";
 import { getAccountWorkforce, parseWorkforcePeriod } from "../../../../../lib/supabase/workforce-data";
 
+/** Authenticates the caller, checks account access, and returns that account’s private workforce overview. */
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ accountId: string }> },

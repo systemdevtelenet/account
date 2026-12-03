@@ -17,9 +17,11 @@ import { getCurrentWorkforceAnchor, shiftWorkforceAnchor } from "../../lib/workf
 
 type DashboardProps = {
   initialDarkMode?: boolean;
+  assistantStorageScope: string;
 };
 
-export default function Dashboard({ initialDarkMode = false }: DashboardProps) {
+/** Composes the main workforce dashboard, account picker, and user-scoped assistant. */
+export default function Dashboard({ initialDarkMode = false, assistantStorageScope }: DashboardProps) {
   const router = useRouter();
   // The server uses the cookie snapshot; the client follows local storage and theme events.
   const darkMode = useDashboardTheme(initialDarkMode);
@@ -42,6 +44,7 @@ export default function Dashboard({ initialDarkMode = false }: DashboardProps) {
   const [transitionAccount, setTransitionAccount] =
     useState<AccountCard | null>(null);
 
+  /** Starts the account-card transition, then navigates after its full-screen animation. */
   const openAccount = (
     account: AccountCard,
     source: HTMLElement,
@@ -77,13 +80,12 @@ export default function Dashboard({ initialDarkMode = false }: DashboardProps) {
       {!transitionOpen && <Header initialDarkMode={initialDarkMode} />}
 
       <section className="dashboard-intro px-4 pt-28 pb-6 sm:px-6 sm:pt-32 sm:pb-8 xl:px-8">
-        <div className="dashboard-container dashboard-heading flex items-center justify-between gap-4">
+        <div className="dashboard-container dashboard-heading">
           <div>
             <h1 className="text-[30px] leading-tight font-bold sm:text-[38px]">
               Dashboard
             </h1>
           </div>
-          <WorkforceAssistant />
         </div>
       </section>
 
@@ -106,6 +108,8 @@ export default function Dashboard({ initialDarkMode = false }: DashboardProps) {
           />
         </div>
       </section>
+
+      <WorkforceAssistant key={assistantStorageScope} storageScope={assistantStorageScope} />
 
       <AccountSwitcher
         accounts={accountSwitcherAccounts}

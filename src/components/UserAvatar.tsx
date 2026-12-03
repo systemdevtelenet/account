@@ -16,15 +16,15 @@ export default function UserAvatar({ avatarUrl, initials }: UserAvatarProps) {
   const showImage = Boolean(avatarUrl) && failedUrl !== avatarUrl;
 
   return (
-    <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--color-avatar-fallback)] text-sm text-white sm:h-[37px] sm:w-[37px]">
+    <span className="relative grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--color-avatar-fallback)] text-sm text-white sm:h-[37px] sm:w-[37px]">
       {showImage ? (
         <Image
           src={avatarUrl}
           alt=""
-          width={37}
-          height={37}
+          fill
+          sizes="37px"
           unoptimized
-          className="h-full w-full object-cover"
+          className="object-cover"
           onError={() => setFailedUrl(avatarUrl)}
         />
       ) : (

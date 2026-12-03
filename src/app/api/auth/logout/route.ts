@@ -1,5 +1,6 @@
 import { createSupabaseServerClient } from "../../../../lib/supabase/server";
 
+/** Signs out the current server session and clears its authentication cookies. */
 export async function POST() {
   const supabase = await createSupabaseServerClient();
   // Revoke the current user's Supabase session.

@@ -22,6 +22,7 @@ type SaveResult = { ok: true } | { ok: false; error: string };
 const SERVER_SETTINGS = createDefaultAccountSettings();
 const snapshotCache = new Map<string, { raw: string | null; settings: AccountSettings }>();
 
+/** Reads the raw preference payload from browser storage and handles unavailable storage safely. */
 function readRawSettings(storageKey: string): string | null {
   try {
     return window.localStorage.getItem(storageKey);
@@ -30,6 +31,7 @@ function readRawSettings(storageKey: string): string | null {
   }
 }
 
+/** Returns validated browser settings for the external-store subscription. */
 function getSettingsSnapshot(storageKey: string): AccountSettings {
   const raw = readRawSettings(storageKey);
   const cached = snapshotCache.get(storageKey);
@@ -40,14 +42,18 @@ function getSettingsSnapshot(storageKey: string): AccountSettings {
   return settings;
 }
 
+/** Provides deterministic default settings during server rendering and hydration. */
 function getServerSettingsSnapshot(): AccountSettings {
   return SERVER_SETTINGS;
 }
 
+/** Subscribes to same-tab and cross-tab settings changes and returns listener cleanup. */
 function subscribeToSettings(storageKey: string, onStoreChange: () => void) {
+  /** Reloads validated preferences after another tab changes this account’s saved settings. */
   const handleStorage = (event: StorageEvent) => {
     if (event.key === storageKey || event.key === null) onStoreChange();
   };
+  /** Broadcasts same-tab preference updates to components using the external-store hook. */
   const handleChange = () => onStoreChange();
 
   window.addEventListener("storage", handleStorage);
@@ -85,6 +91,7 @@ export default function useAccountSettings(accountId: string, prefill: SettingsP
   const loaded = persisted !== SERVER_SETTINGS;
   const isDirty = draft !== null;
 
+  /** Updates the shared settings snapshot and notifies subscribers in this browser tab. */
   function setSettings(update: SetStateAction<AccountSettings>) {
     setDraftState((previous) => {
       const current = previous?.key === storageKey ? previous.settings : settings;
@@ -93,6 +100,7 @@ export default function useAccountSettings(accountId: string, prefill: SettingsP
     });
   }
 
+  /** Validates, persists, and broadcasts account preferences while tolerating unavailable local storage. */
   function saveSettings(): SaveResult {
     try {
       // Once identity values are shown on the form, treat them as part of the

@@ -1,5 +1,6 @@
 import AccountDashboardPage from "../../../../features/accounts/AccountDashboardPage";
 
+/** Resolves the dynamic account code and renders its account dashboard. */
 export default async function DynamicAccountPage({
   params,
 }: {

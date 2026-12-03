@@ -38,3 +38,13 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 ## CI/CD
 
 See [docs/ci-cd.md](docs/ci-cd.md) for the GitHub Actions workflow and required Vercel secrets.
+
+## AI Workforce Assistant
+
+The dashboard assistant uses OpenRouter's free-model router. Add the API key to the server environment (for local development, `.env.local`):
+
+```dotenv
+OPENROUTER_API_KEY=your_openrouter_api_key
+```
+
+Optionally set `OPENROUTER_SITE_URL` to the deployed app URL for OpenRouter attribution. The assistant is disabled with a setup message until the server key is configured. It sends only the current user's access-scoped aggregate workforce data to OpenRouter; it does not send employee names, codes, or roster records.

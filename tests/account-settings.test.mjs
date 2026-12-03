@@ -30,6 +30,7 @@ test("invalid or missing browser data falls back to defaults", () => {
   assert.deepEqual(parseAccountSettings(null), createDefaultAccountSettings());
   assert.deepEqual(parseAccountSettings("not json"), createDefaultAccountSettings());
   assert.deepEqual(parseAccountSettings("[]"), createDefaultAccountSettings());
+  assert.equal(createDefaultAccountSettings().appearance.accentColor, "#2F6798");
 });
 
 test("only relevant keys and valid types survive parsing", () => {
@@ -50,7 +51,7 @@ test("only relevant keys and valid types survive parsing", () => {
   }));
 
   assert.equal(parsed.appearance.theme, "light");
-  assert.equal(parsed.appearance.accentColor, "var(--color-accent)");
+  assert.equal(parsed.appearance.accentColor, "#2F6798");
   assert.equal(parsed.appearance.compactMode, false);
   assert.equal(parsed.appearance.showPreviews, false);
   assert.equal(parsed.appearance.animationsEnabled, false);

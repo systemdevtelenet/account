@@ -9,6 +9,7 @@ import {
   parseAccountSettings,
 } from "./accountSettings";
 
+/** Chooses foreground text color with sufficient contrast against the selected account accent. */
 function getAccentInk() {
   const probe = document.createElement("span");
   probe.style.color = "var(--color-accent)";
@@ -32,6 +33,7 @@ function getAccentInk() {
   return luminance > 0.18 ? "var(--color-ink-deep)" : "var(--color-accent-ink)";
 }
 
+/** Applies account appearance preferences and synchronizes saved accent changes across tabs. */
 export default function AccountAccentProvider({
   accountId,
   children,
@@ -45,6 +47,7 @@ export default function AccountAccentProvider({
     const previousAccent = root.style.getPropertyValue("--color-accent");
     const previousAccentInk = root.style.getPropertyValue("--color-accent-ink");
 
+    /** Applies saved accent while preserving the other current settings. */
     const applySavedAccent = () => {
       let rawSettings: string | null = null;
       try {
@@ -54,16 +57,11 @@ export default function AccountAccentProvider({
       }
 
       const accent = parseAccountSettings(rawSettings).appearance.accentColor;
-      if (accent === "var(--color-accent)") {
-        root.style.removeProperty("--color-accent");
-        root.style.removeProperty("--color-accent-ink");
-        return;
-      }
-
       root.style.setProperty("--color-accent", accent);
       root.style.setProperty("--color-accent-ink", getAccentInk());
     };
 
+    /** Applies a saved account accent when another tab changes the shared preference. */
     const handleStorage = (event: StorageEvent) => {
       if (event.key === storageKey || event.key === null) applySavedAccent();
     };

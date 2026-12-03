@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { readAvatarUrl, resolveUserAccess } from "../../../lib/auth/access";
 
+/** Completes the authentication callback, exchanges the provider code, and redirects only to an allowed destination. */
 export async function GET(request: NextRequest) {
   // Read the OAuth callback parameters and validate required environment data.
   const url = process.env.SUPABASE_URL;
@@ -18,6 +19,7 @@ export async function GET(request: NextRequest) {
   const supabase = createServerClient(url, anonKey, {
     cookies: {
       getAll: () => request.cookies.getAll(),
+      /** Writes refreshed Supabase session cookies when the callback response can mutate cookies. */
       setAll(cookiesToSet, cacheHeaders) {
         cookiesToSet.forEach(({ name, value, options }) => {
           response.cookies.set(name, value, options);

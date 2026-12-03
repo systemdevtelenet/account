@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import AccountSidebar from "../../components/AccountSidebar";
 import AccountHeader from "./AccountHeader";
 import AttritionSummary from "../dashboard/AttritionSummary";
@@ -9,10 +8,8 @@ import useDashboardTheme from "../dashboard/useDashboardTheme";
 import useLiveWorkforceResource from "../workforce/useLiveWorkforceResource";
 import type { AccountWorkforceOverview } from "../../lib/supabase/workforce-data";
 
-export default function SeparationAnalysisPage() {
-  const pathname = usePathname();
-  const routeSegments = pathname.split("/").filter(Boolean);
-  const accountCode = routeSegments[1] === "accounts" ? routeSegments[2] : routeSegments[1];
+/** Loads the current account’s aggregated exit summary and renders its quarterly and reason breakdowns. */
+export default function SeparationAnalysisPage({ accountCode }: { accountCode: string }) {
   const { data, loading, error } = useLiveWorkforceResource<AccountWorkforceOverview>(
     `/api/accounts/${encodeURIComponent(accountCode ?? "")}/overview?period=Year`,
   );

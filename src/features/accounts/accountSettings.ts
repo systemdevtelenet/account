@@ -1,7 +1,7 @@
 export const ACCOUNT_SETTINGS_STORAGE_PREFIX = "operation-system:account-settings:";
 
 export const ACCENT_COLORS = [
-  "var(--color-accent)",
+  "#2F6798",
   "var(--color-violet-bright)",
   "var(--color-positive-bright)",
   "var(--color-warning-bright)",
@@ -35,7 +35,7 @@ export type AccountSettings = {
   };
 };
 
-const DEFAULT_ACCENT_COLOR: AccentColor = "var(--color-accent)";
+const DEFAULT_ACCENT_COLOR: AccentColor = "#2F6798";
 
 const DEFAULT_SETTINGS: AccountSettings = {
   appearance: {
@@ -59,6 +59,7 @@ const DEFAULT_SETTINGS: AccountSettings = {
   },
 };
 
+/** Creates a fresh copy of the default account appearance and display preferences. */
 export function createDefaultAccountSettings(): AccountSettings {
   return {
     appearance: { ...DEFAULT_SETTINGS.appearance },
@@ -112,19 +113,23 @@ export function applySettingsPrefill(
   };
 }
 
+/** Checks whether untrusted parsed JSON is a non-null object before reading its properties. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Reads a bounded text preference from untrusted saved settings, falling back when it is invalid. */
 function readText(value: unknown, fallback: string, maxLength = 160): string {
   if (typeof value !== "string") return fallback;
   return value.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, maxLength);
 }
 
+/** Reads a boolean setting only when the stored value has the expected type. */
 function readBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
 }
 
+/** Restricts a saved string preference to an explicitly allowed set of values. */
 function readOneOf<T extends string>(
   value: unknown,
   allowed: readonly T[],
@@ -135,6 +140,7 @@ function readOneOf<T extends string>(
     : fallback;
 }
 
+/** Builds the namespaced local-storage key for one account’s preferences. */
 export function getAccountSettingsStorageKey(accountId: string): string {
   // Keep the key readable while preventing unusual route params from creating
   // unexpected storage entries. Unknown or missing accounts share one workspace.

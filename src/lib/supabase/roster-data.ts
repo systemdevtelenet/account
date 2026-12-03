@@ -41,6 +41,7 @@ export type AccountRosterRecord = {
   status: string;
 };
 
+/** Reads and validates the server-side Supabase configuration needed by roster queries. */
 function getSupabaseConfig() {
   const url = process.env.SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -52,6 +53,7 @@ function getSupabaseConfig() {
   return { url: url.replace(/\/$/, ""), serviceRoleKey };
 }
 
+/** Reads a database table in bounded pages and propagates query failures to the caller. */
 async function selectRows<T>(table: string, query: Record<string, string>) {
   const { url, serviceRoleKey } = getSupabaseConfig();
   const rows: T[] = [];
@@ -83,10 +85,12 @@ async function selectRows<T>(table: string, query: Record<string, string>) {
   }
 }
 
+/** Normalizes roster lookup values for consistent matching. */
 function normalize(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
 
+/** Maps source status labels into the roster’s supported status values. */
 function rosterStatus(statusName: string | undefined): AccountRosterRecord["status"] {
   return statusName || "Unknown";
 }

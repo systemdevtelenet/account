@@ -2,13 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
-import { CalendarDays, ChevronLeft, ChevronRight, Download, RotateCcw, Search, UserRoundCheck, UserRoundX, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, RotateCcw, Search } from "lucide-react";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import AccountSidebar from "../../components/AccountSidebar";
 import AccountHeader from "./AccountHeader";
 import useAccountSidebar from "./useAccountSidebar";
 import useDashboardTheme from "../dashboard/useDashboardTheme";
-import useLiveWorkforceResource from "../workforce/useLiveWorkforceResource";
+import useLiveWorkforceResource, { clearClientDataCache } from "../workforce/useLiveWorkforceResource";
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 
@@ -31,19 +31,23 @@ type RosterResponse = {
 type Employee = RosterResponse["employees"][number];
 const EMPTY_EMPLOYEES: Employee[] = [];
 
+/** Returns today’s calendar date in the company reporting timezone. */
 function todayInManila() {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit",
   }).formatToParts(new Date());
+  /** Selects one requested date component from the Manila-formatted parts. */
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
+/** Extracts normalized searchable and exportable values from a roster employee. */
 function employeeValues(employee: Employee) {
   // Keep the table, preview, and download columns in the same order.
   return [employee.employeeCode, employee.employeeName, employee.position, employee.department, employee.site, employee.hireDate, employee.status];
 }
 
+/** Builds a compact page-number sequence with ellipses around the active roster page. */
 function paginationItems(activePage: number, totalPages: number): Array<number | "ellipsis"> {
   const visible = new Set([1, totalPages, activePage - 1, activePage, activePage + 1]);
   const pages = [...visible].filter((page) => page >= 1 && page <= totalPages).sort((a, b) => a - b);
@@ -69,7 +73,7 @@ export default function RosterListPage() {
   const routeSegments = pathname.split("/").filter(Boolean);
   // Resolve the account slug from either supported route shape.
   const accountSlug = routeSegments[1] === "accounts" ? routeSegments[2] ?? "" : routeSegments[1] ?? "";
-  const { data: rosterData, loading: rosterLoading, error: rosterError, refresh: refreshRoster } =
+  const { data: rosterData, loading: rosterLoading, error: rosterError } =
     useLiveWorkforceResource<RosterResponse>(`/api/accounts/${encodeURIComponent(accountSlug)}/roster`);
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState("All Employees");
@@ -86,14 +90,6 @@ export default function RosterListPage() {
   const panelClass = darkMode ? "border-[var(--color-rule-dark)] bg-[var(--color-panel-dark)] text-[var(--color-ink-dark)]" : "border-[var(--color-rule-card)] bg-white text-[var(--color-ink-strong)]";
 
   const employeeRows = rosterData?.employees ?? EMPTY_EMPLOYEES;
-  // Use the same status groups for summary counts and the status tabs.
-  const workforceCounts = useMemo(() => ({
-    active: employeeRows.filter((employee) => employee.status === "Active" || employee.status === "Lateral").length,
-    onLeave: employeeRows.filter((employee) => employee.status === "On Leave").length,
-    other: employeeRows.filter((employee) => employee.status !== "Active" && employee.status !== "Lateral" && employee.status !== "On Leave").length,
-  }), [employeeRows]);
-  const displayCount = (count: number) => rosterError && !rosterData ? "Unavailable" : rosterLoading && !rosterData ? "—" : String(count);
-
   // Keep search, status, and role filters in one memoized result for both table and exports.
   const filteredEmployees = useMemo(() => employeeRows.filter((employee) => {
     const matchesQuery = employeeValues(employee).join(" ").toLowerCase().includes(query.toLowerCase());
@@ -116,6 +112,7 @@ export default function RosterListPage() {
   const lastVisible = filteredEmployees.length === 0 ? 0 : Math.min(activePage * pageLimit, filteredEmployees.length);
   const positions = [...new Set(employeeRows.map((employee) => employee.position))].sort();
 
+  /** Opens the selected employee action and resets any values left from the prior action. */
   const openAction = (employee: Employee, action: "offboard" | "promote") => {
     setPendingAction({ employee, action });
     setActionDate(todayInManila());
@@ -124,6 +121,7 @@ export default function RosterListPage() {
     setActionError("");
   };
 
+  /** Saves action and reports persistence failures to the caller. */
   const saveAction = async () => {
     if (!pendingAction || savingAction) return;
     setSavingAction(true);
@@ -143,7 +141,7 @@ export default function RosterListPage() {
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "Could not save this roster action.");
       setPendingAction(null);
-      refreshRoster();
+      clearClientDataCache();
     } catch (error) {
       setActionError(error instanceof Error ? error.message : "Could not save this roster action.");
     } finally {
@@ -151,13 +149,16 @@ export default function RosterListPage() {
     }
   };
 
+  /** Opens the export preview without starting a download until the user confirms. */
   const handleExport = () => {
     setExportPreviewOpen(true);
   };
 
+  /** Generates and downloads export using the currently selected records. */
   const downloadExport = () => {
     // Exports use the currently filtered rows, matching what the roster view shows.
     const header = ["Employee ID", "Full Name", "Role / Designation", "Department", "Site", "Start Date", "Status"];
+    /** Escapes quotes and wraps a value so it remains one valid CSV cell. */
     const escapeCsv = (value: string) => `"${value.replace(/"/g, '""')}"`;
     const csvRows = [header, ...filteredEmployees.map(employeeValues)].map((row) => row.map(escapeCsv).join(","));
     const blob = new Blob([csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -171,6 +172,7 @@ export default function RosterListPage() {
     setExportPreviewOpen(false);
   };
 
+  /** Generates and downloads pdf using the currently selected records. */
   const downloadPdf = async () => {
     // Landscape layout gives the seven roster fields room to fit on each page.
     const pdf = await PDFDocument.create();
@@ -183,6 +185,7 @@ export default function RosterListPage() {
     let page = pdf.addPage([pageWidth, pageHeight]);
     let y = pageHeight - 42;
 
+    /** Draws the report title and repeated column headings at the top of each PDF page. */
     const drawPageHeading = () => {
       page.drawText("Employee Roster", { x: 32, y, size: 18, font: boldFont, color: rgb(0.05, 0.12, 0.24) });
       y -= 30;
@@ -234,13 +237,6 @@ export default function RosterListPage() {
         </section>
 
         <div className="account-content space-y-5 px-4 py-5 pb-24 sm:px-7 lg:pb-8">
-          <div className="account-summary-grid grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <RosterMetric label="Total employees" value={displayCount(employeeRows.length)} icon={Users} />
-            <RosterMetric label="Active" value={displayCount(workforceCounts.active)} icon={UserRoundCheck} />
-            <RosterMetric label="On leave" value={displayCount(workforceCounts.onLeave)} icon={CalendarDays} />
-            <RosterMetric label="Other statuses" value={displayCount(workforceCounts.other)} icon={UserRoundX} />
-          </div>
-
           {rosterLoading && !rosterData && <p role="status" className="text-sm text-[var(--color-muted-2)]">Loading roster from the database…</p>}
           {rosterError && <p role="alert" className="rounded-lg border border-[var(--color-danger-border)] bg-[var(--color-danger-wash)] px-4 py-3 text-sm text-[var(--color-danger)]">{rosterError}</p>}
           <section className={`rounded-xl border p-3 shadow-sm sm:p-4 ${panelClass}`}>
@@ -422,20 +418,5 @@ export default function RosterListPage() {
         </div>
       )}
     </main>
-  );
-}
-
-function RosterMetric({ label, value, icon: Icon }: { label: string; value: string; icon: typeof Users }) {
-  return (
-    <article
-      className="relative flex min-h-[100px] min-w-0 flex-col justify-center overflow-hidden rounded-xl border px-4 py-3 sm:px-5"
-      style={{ backgroundColor: "var(--color-nav)", borderColor: "var(--color-nav)", color: "var(--color-nav-ink)" }}
-    >
-      <Icon aria-hidden="true" className="pointer-events-none absolute right-[-8px] top-1/2 -translate-y-1/2" size={66} strokeWidth={1.5} style={{ color: "var(--color-nav-ink)", opacity: 0.18 }} />
-      <div className="relative z-10 max-w-[calc(100%-2.5rem)]">
-        <p className="text-xs font-medium text-white/80">{label}</p>
-        <strong className="mt-2 block truncate text-2xl font-semibold tabular-nums sm:text-[28px]">{value}</strong>
-      </div>
-    </article>
   );
 }

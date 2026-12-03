@@ -1,10 +1,12 @@
-"use client";
-
-// Reuse the shared separation analysis screen so all account routes stay consistent.
 import SeparationAnalysisPage from "../../../../../features/accounts/SeparationAnalysisPage";
 
-// This route acts as a thin wrapper around the shared account-level separation analysis UI.
-export default function AccountSeparationAnalysisRoute() {
-  // Keep separation analysis consistent by mounting its shared implementation.
-  return <SeparationAnalysisPage />;
+/** Authorizes the requested account and passes its code plus the signed-in user scope to the separation analysis page. */
+export default async function AccountSeparationAnalysisRoute({
+  params,
+}: {
+  params: Promise<{ accountId: string }>;
+}) {
+  const { accountId } = await params;
+
+  return <SeparationAnalysisPage accountCode={accountId} />;
 }
