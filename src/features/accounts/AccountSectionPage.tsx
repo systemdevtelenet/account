@@ -20,6 +20,7 @@ import useDashboardTheme, {
   THEME_CHANGE_EVENT,
   THEME_STORAGE_KEY,
 } from "../dashboard/useDashboardTheme";
+import { useFeedback } from "@/components/FeedbackProvider";
 
 type ThemeChoice = AccountSettings["appearance"]["theme"];
 type Feedback = { text: string; tone: "success" | "error" };
@@ -118,6 +119,7 @@ function SettingsContent({
 
   const [activeSetting, setActiveSetting] = useState("Appearance");
   const [feedback, setFeedback] = useState<Feedback>({ text: "", tone: "success" });
+  const notify = useFeedback();
   const { appearance, profile } = settings;
 
   const settingsNav = [
@@ -133,6 +135,7 @@ function SettingsContent({
   /** Displays a short-lived success or error message after a settings operation. */
   function showFeedback(text: string, tone: Feedback["tone"] = "success") {
     setFeedback({ text, tone });
+    if (text) notify({ type: tone, message: text, title: tone === "success" ? "Preferences saved" : "Could not save preferences" });
   }
 
   /** Updates one appearance preference while preserving the remaining saved account settings. */

@@ -4,9 +4,12 @@ import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Header from "../../components/Header";
 import WorkforceOverview, { type OverviewPeriod } from "./WorkforceOverview";
+import AttritionSummary from "./AttritionSummary";
 import AccountSwitcher from "./AccountSwitcher";
 import WorkforceAssistant from "./WorkforceAssistant";
 import useDashboardAccounts, { type AccountCard } from "./useDashboardAccounts";
+import useLiveWorkforceResource from "../workforce/useLiveWorkforceResource";
+import type { TrafficLightsOverview as TrafficLightsData } from "../../lib/traffic-lights-types";
 import useDashboardTheme from "./useDashboardTheme";
 import {
   getAccountSearchSnapshot,
@@ -38,6 +41,8 @@ export default function Dashboard({ initialDarkMode = false, assistantStorageSco
     loading,
     error,
   } = useDashboardAccounts(overviewPeriod, overviewAnchor);
+  const { data: trafficLights, loading: trafficLightsLoading, error: trafficLightsError } =
+    useLiveWorkforceResource<TrafficLightsData>("/api/dashboard/traffic-lights");
   const [transitionOpen, setTransitionOpen] = useState(false);
   const [dropExpanded, setDropExpanded] = useState(false);
   const [dropOrigin, setDropOrigin] = useState({ x: 0, y: 0 });
@@ -105,7 +110,11 @@ export default function Dashboard({ initialDarkMode = false, assistantStorageSco
             data={summary}
             loading={loading}
             error={error}
+            trafficData={trafficLights}
+            trafficLoading={trafficLightsLoading}
+            trafficError={trafficLightsError}
           />
+          <AttritionSummary data={summary} loading={loading} />
         </div>
       </section>
 

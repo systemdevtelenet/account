@@ -18,11 +18,13 @@ const CLIENT_CACHE_TTL_MS = 25_000;
 const CLIENT_CACHE_MAX_ENTRIES = 24;
 const CLIENT_CACHE_RESET_EVENT = "operation-system:client-data-cache-reset";
 const CLIENT_CACHE_BROADCAST_KEY = "operation-system:client-data-cache-reset";
+const CLIENT_RESOURCE_REFRESH_EVENT = "operation-system:client-resource-refresh";
+const CLIENT_RESOURCE_REFRESH_KEY = "operation-system:client-resource-refresh";
 const clientResourceCache = new Map<string, CacheEntry>();
 
 /** Allows browser caching only for approved read-only workforce resources. */
 function canCacheOnClient(url: string) {
-  return /^(?:\/api\/dashboard\/workforce|\/api\/accounts\/[^/?]+\/(?:overview|roster)|\/api\/notifications)(?:\?|$)/.test(url);
+  return /^(?:\/api\/dashboard\/(?:workforce|traffic-lights)|\/api\/accounts\/[^/?]+\/(?:overview|roster)|\/api\/notifications)(?:\?|$)/.test(url);
 }
 
 /** Returns a non-expired cached response for a resource URL, if one exists. */
@@ -62,7 +64,25 @@ export function clearClientDataCache(broadcast = true, refreshResources = true) 
   }
 }
 
-/** Reuses short-lived workforce responses between pages without persisting personal data. */
+/** Invalidates selected cached API resources and refreshes matching mounted hooks, including other tabs. */
+export function refreshClientDataResources(urls: string[], broadcast = true) {
+  const resources = [...new Set(urls.filter((url) => url.startsWith("/api/")))];
+  if (resources.length === 0) return;
+
+  resources.forEach((url) => clientResourceCache.delete(url));
+  if (typeof window === "undefined") return;
+
+  window.dispatchEvent(new CustomEvent(CLIENT_RESOURCE_REFRESH_EVENT, { detail: { urls: resources } }));
+  if (broadcast) {
+    try {
+      window.localStorage.setItem(CLIENT_RESOURCE_REFRESH_KEY, JSON.stringify({ urls: resources, at: Date.now() }));
+    } catch {
+      // The current tab still refreshes if cross-tab storage is unavailable.
+    }
+  }
+}
+
+/** Reuses short-lived private dashboard and workforce responses without persisting personal data. */
 export default function useLiveWorkforceResource<T>(url: string) {
   const [refreshToken, setRefreshToken] = useState(0);
   const [state, setState] = useState<ResourceState<T>>({
@@ -156,10 +176,33 @@ export default function useLiveWorkforceResource<T>(url: string) {
       }
     };
 
+    /** Refreshes only this hook when its exact resource URL was invalidated by a mutation. */
+    const refreshInvalidatedResource = (event: Event) => {
+      if (!(event instanceof CustomEvent) || !Array.isArray(event.detail?.urls) || !event.detail.urls.includes(url)) return;
+      if (timer !== undefined) window.clearTimeout(timer);
+      clientResourceCache.delete(url);
+      void load(true);
+    };
+
+    /** Applies targeted resource invalidations broadcast from another browser tab. */
+    const refreshWhenAnotherTabMutatesResource = (event: StorageEvent) => {
+      if (event.key !== CLIENT_RESOURCE_REFRESH_KEY || !event.newValue) return;
+      try {
+        const message = JSON.parse(event.newValue) as { urls?: unknown };
+        if (Array.isArray(message.urls) && message.urls.includes(url)) {
+          refreshInvalidatedResource(new CustomEvent(CLIENT_RESOURCE_REFRESH_EVENT, { detail: message }));
+        }
+      } catch {
+        // Ignore malformed cross-tab signals; the regular refresh timer remains active.
+      }
+    };
+
     void load();
     document.addEventListener("visibilitychange", refreshWhenVisible);
     window.addEventListener(CLIENT_CACHE_RESET_EVENT, clearWhenSessionChanges);
     window.addEventListener("storage", clearWhenAnotherTabChangesSession);
+    window.addEventListener(CLIENT_RESOURCE_REFRESH_EVENT, refreshInvalidatedResource);
+    window.addEventListener("storage", refreshWhenAnotherTabMutatesResource);
 
     return () => {
       active = false;
@@ -168,6 +211,8 @@ export default function useLiveWorkforceResource<T>(url: string) {
       document.removeEventListener("visibilitychange", refreshWhenVisible);
       window.removeEventListener(CLIENT_CACHE_RESET_EVENT, clearWhenSessionChanges);
       window.removeEventListener("storage", clearWhenAnotherTabChangesSession);
+      window.removeEventListener(CLIENT_RESOURCE_REFRESH_EVENT, refreshInvalidatedResource);
+      window.removeEventListener("storage", refreshWhenAnotherTabMutatesResource);
     };
   }, [url, refreshToken]);
 
