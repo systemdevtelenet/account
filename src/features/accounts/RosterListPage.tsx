@@ -233,7 +233,7 @@ export default function RosterListPage() {
     <main data-account-theme={darkMode ? "dark" : "light"} data-sidebar-collapsed={sidebar.collapsed} data-sidebar-open={sidebar.mobileOpen} className={`account-screen min-h-screen ${darkMode ? "bg-[var(--color-night)]" : "bg-[var(--color-paper)]"}`}>
       <AccountSidebar darkMode={darkMode} collapsed={sidebar.collapsed} mobileOpen={sidebar.mobileOpen} onClose={sidebar.closeMobile} />
       <div className="lg:pl-[220px]">
-        <section className="account-hero relative px-4 pt-4 pb-8 text-white sm:px-7">
+        <section className="account-hero relative px-4 pt-4 pb-3 text-white sm:px-7">
           <div className="relative z-10">
             <AccountHeader initialDarkMode={darkMode} onMenuClick={sidebar.toggle} menuExpanded={sidebar.expanded} />
             <h1 className="mt-4 text-[27px] font-semibold leading-tight sm:text-[32px]">Employee roster</h1>
@@ -241,7 +241,7 @@ export default function RosterListPage() {
           </div>
         </section>
 
-        <div className="account-content space-y-5 px-4 py-5 pb-24 sm:px-7 lg:pb-8">
+        <div className="account-content space-y-5 px-4 pt-3 pb-24 sm:px-7 lg:pb-8">
           {rosterLoading && !rosterData && <p role="status" className="text-sm text-[var(--color-muted-2)]">Loading roster from the database…</p>}
           {rosterError && <p role="alert" className="rounded-lg border border-[var(--color-danger-border)] bg-[var(--color-danger-wash)] px-4 py-3 text-sm text-[var(--color-danger)]">{rosterError}</p>}
           <section className={`rounded-xl border p-3 shadow-sm sm:p-4 ${panelClass}`}>
