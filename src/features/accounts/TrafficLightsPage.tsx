@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   CalendarDays,
+  BriefcaseBusiness,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -32,6 +33,13 @@ type TrafficStatusMenu = {
   date: string;
   value: TrafficLightValue;
   remarks: string;
+  top: number;
+  left: number;
+  width: number;
+};
+
+type TrafficFilterMenu = {
+  kind: "status" | "position";
   top: number;
   left: number;
   width: number;
@@ -162,11 +170,13 @@ export default function TrafficLightsPage({ accountCode }: { accountCode: string
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [draftEntries, setDraftEntries] = useState<TrafficLightEntry[]>([]);
   const [statusMenu, setStatusMenu] = useState<TrafficStatusMenu | null>(null);
+  const [filterMenu, setFilterMenu] = useState<TrafficFilterMenu | null>(null);
   const [blockedFutureKey, setBlockedFutureKey] = useState<string | null>(null);
   const [remarksKey, setRemarksKey] = useState<string | null>(null);
   const [remarksDraft, setRemarksDraft] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"All" | TrafficLightValue>("All");
+  const [positionFilter, setPositionFilter] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState("10");
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -194,12 +204,23 @@ export default function TrafficLightsPage({ accountCode }: { accountCode: string
     for (const status of latestStatuses.values()) counts.set(status, (counts.get(status) ?? 0) + 1);
     return counts;
   }, [latestStatuses]);
+  const positionOptions = useMemo(() => {
+    const positions = new Map<string, string>();
+    for (const employee of data?.employees ?? []) {
+      const position = employee.position.trim() || "Unassigned";
+      const normalizedPosition = position.toLocaleLowerCase();
+      if (!positions.has(normalizedPosition)) positions.set(normalizedPosition, position);
+    }
+    return [...positions.values()].sort((left, right) => left.localeCompare(right));
+  }, [data]);
   const visibleEmployees = useMemo(() => (data?.employees ?? []).filter((employee) => {
     const query = searchQuery.trim().toLowerCase();
     const matchesQuery = !query || `${employee.employeeName} ${employee.employeeCode} ${employee.position}`.toLowerCase().includes(query);
     const matchesStatus = statusFilter === "All" || latestStatuses.get(employee.id) === statusFilter;
-    return matchesQuery && matchesStatus;
-  }), [data, latestStatuses, searchQuery, statusFilter]);
+    const employeePosition = employee.position.trim() || "Unassigned";
+    const matchesPosition = positionFilter === "All" || employeePosition.toLocaleLowerCase() === positionFilter.toLocaleLowerCase();
+    return matchesQuery && matchesStatus && matchesPosition;
+  }), [data, latestStatuses, positionFilter, searchQuery, statusFilter]);
   const pageLimit = pageSize === "all" ? visibleEmployees.length : Number(pageSize);
   const pageCount = Math.max(1, Math.ceil(visibleEmployees.length / Math.max(pageLimit, 1)));
   const safeCurrentPage = Math.min(currentPage, pageCount);
@@ -334,6 +355,7 @@ export default function TrafficLightsPage({ accountCode }: { accountCode: string
     setLoadError("");
     setRemarksKey(null);
     setStatusMenu(null);
+    setFilterMenu(null);
     setCurrentPage(1);
     setMonth(nextMonth);
   }
@@ -346,6 +368,7 @@ export default function TrafficLightsPage({ accountCode }: { accountCode: string
     value: TrafficLightValue,
     remarks: string,
   ) {
+    setFilterMenu(null);
     if (isFutureWeek(date)) {
       setBlockedFutureKey(entryKey(employeeId, date));
       setStatusMenu(null);
@@ -360,6 +383,21 @@ export default function TrafficLightsPage({ accountCode }: { accountCode: string
       ? bounds.bottom + 4
       : Math.max(8, bounds.top - menuHeight - 4);
     setStatusMenu({ employeeId, date, value, remarks, top, left, width });
+  }
+
+  /** Opens one of the custom toolbar filters, matching the table status picker styling. */
+  function openFilterMenu(event: React.MouseEvent<HTMLButtonElement>, kind: TrafficFilterMenu["kind"]) {
+    setStatusMenu(null);
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const optionCount = kind === "status" ? STATUS_OPTIONS.length + 1 : positionOptions.length + 1;
+    const menuHeight = Math.min(optionCount * 38 + 12, 252, window.innerHeight - 16);
+    const minimumWidth = kind === "position" ? 270 : 180;
+    const width = Math.min(Math.max(bounds.width, minimumWidth), window.innerWidth - 16);
+    const left = Math.min(Math.max(8, bounds.left), window.innerWidth - width - 8);
+    const top = bounds.bottom + menuHeight + 4 <= window.innerHeight - 8
+      ? bounds.bottom + 4
+      : Math.max(8, bounds.top - menuHeight - 4);
+    setFilterMenu({ kind, top, left, width });
   }
 
   const monthName = formatMonth(month);
@@ -426,14 +464,20 @@ export default function TrafficLightsPage({ accountCode }: { accountCode: string
                 <Search aria-hidden="true" size={16} />
                 <input value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); setCurrentPage(1); }} placeholder="Search employee (name, ID, position)…" aria-label="Search employees by name, ID, or position" />
               </label>
-              <label className="traffic-status-filter-control">
-                <Filter aria-hidden="true" size={14} />
-                <select aria-label="Filter employees by latest status" value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value as "All" | TrafficLightValue); setCurrentPage(1); }}>
-                  <option value="All">Status</option>
-                  {STATUS_OPTIONS.map((status) => <option key={status} value={status}>{status}</option>)}
-                </select>
-                <ChevronDown aria-hidden="true" size={14} />
-              </label>
+              <div className="traffic-status-filter-control">
+                <button type="button" className="traffic-filter-trigger" aria-label="Filter employees by latest status" aria-haspopup="listbox" aria-expanded={filterMenu?.kind === "status"} onClick={(event) => openFilterMenu(event, "status")}>
+                  <Filter aria-hidden="true" size={14} />
+                  <span>{statusFilter === "All" ? "Status" : statusFilter}</span>
+                  <ChevronDown aria-hidden="true" size={14} />
+                </button>
+              </div>
+              <div className="traffic-status-filter-control traffic-position-filter-control">
+                <button type="button" className="traffic-filter-trigger" aria-label="Filter employees by position" aria-haspopup="listbox" aria-expanded={filterMenu?.kind === "position"} onClick={(event) => openFilterMenu(event, "position")}>
+                  <BriefcaseBusiness aria-hidden="true" size={14} />
+                  <span>{positionFilter === "All" ? "Position" : positionFilter}</span>
+                  <ChevronDown aria-hidden="true" size={14} />
+                </button>
+              </div>
               <button type="button" className="traffic-primary-button" onClick={() => setBulkOpen(true)} disabled={!visibleEmployees.length || !fridays.length}>
                 <Layers3 size={15} /> Bulk update
               </button>
@@ -444,7 +488,7 @@ export default function TrafficLightsPage({ accountCode }: { accountCode: string
             <div className="traffic-table-panel">
               <div className="traffic-table-heading">
                 <div className="traffic-table-heading-copy"><h2>{monthName} employee statuses</h2><p>{loading ? "Loading account employees…" : `${data?.employees.length ?? 0} employees · ${fridays.length} Fridays`}</p></div>
-                {searchQuery || statusFilter !== "All" ? <span className="traffic-filtered-count">Showing {visibleEmployees.length} of {data?.employees.length ?? 0}</span> : null}
+                {searchQuery || statusFilter !== "All" || positionFilter !== "All" ? <span className="traffic-filtered-count">Showing {visibleEmployees.length} of {data?.employees.length ?? 0}</span> : null}
               </div>
               {loading && data?.month !== month ? (
                 <div className="traffic-table-empty">Loading employees and Friday entries…</div>
@@ -594,6 +638,63 @@ export default function TrafficLightsPage({ accountCode }: { accountCode: string
                 <span>{option}</span>
               </button>
             ))}
+          </div>
+        </div>,
+        document.body,
+      )}
+      {filterMenu && typeof document !== "undefined" && createPortal(
+        <div className="traffic-status-menu-layer" onMouseDown={(event) => { if (event.target === event.currentTarget) setFilterMenu(null); }} onKeyDown={(event) => { if (event.key === "Escape") setFilterMenu(null); }}>
+          <div
+            className="traffic-status-menu"
+            role="listbox"
+            aria-label={filterMenu.kind === "status" ? "Filter employees by status" : "Filter employees by position"}
+            style={{ top: filterMenu.top, left: filterMenu.left, width: filterMenu.width }}
+          >
+            {filterMenu.kind === "status" ? (
+              ["All", ...STATUS_OPTIONS].map((option) => {
+                const selected = statusFilter === option;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    className={`traffic-status-menu-option ${selected ? "is-selected" : ""}`}
+                    onClick={() => {
+                      setStatusFilter(option as "All" | TrafficLightValue);
+                      setCurrentPage(1);
+                      setFilterMenu(null);
+                    }}
+                  >
+                    {option === "All"
+                      ? <Filter className="traffic-filter-option-icon" size={15} aria-hidden="true" />
+                      : <i className={`traffic-status-dot ${getStatusClass(option as TrafficLightValue)}`} aria-hidden="true" />}
+                    <span>{option === "All" ? "Status" : option}</span>
+                  </button>
+                );
+              })
+            ) : (
+              ["All", ...positionOptions].map((option) => {
+                const selected = positionFilter === option;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    className={`traffic-status-menu-option ${selected ? "is-selected" : ""}`}
+                    onClick={() => {
+                      setPositionFilter(option);
+                      setCurrentPage(1);
+                      setFilterMenu(null);
+                    }}
+                  >
+                    <BriefcaseBusiness className="traffic-filter-option-icon" size={15} aria-hidden="true" />
+                    <span>{option === "All" ? "Position" : option}</span>
+                  </button>
+                );
+              })
+            )}
           </div>
         </div>,
         document.body,

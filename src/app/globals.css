@@ -1861,7 +1861,7 @@ html:not([data-theme="dark"]) .dashboard-home .dashboard-account-card {
 
 .traffic-toolbar {
   display: grid;
-  grid-template-columns: minmax(200px, 1fr) auto auto;
+  grid-template-columns: minmax(200px, 1fr) auto auto auto;
   gap: 10px;
 }
 
@@ -1909,9 +1909,12 @@ html:not([data-theme="dark"]) .dashboard-home .dashboard-account-card {
 
 .traffic-secondary-button:hover { background: var(--color-paper-2); }
 
-.traffic-status-filter-control { display: inline-flex; min-height: 44px; align-items: center; gap: 7px; border: 1px solid var(--color-rule); border-radius: 9px; background: var(--color-dashboard-card); color: var(--color-ink-2); padding: 0 11px; cursor: pointer; }
-.traffic-status-filter-control select { min-width: 58px; max-width: 150px; appearance: none; border: 0; outline: 0; background: transparent; color: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
-.traffic-status-filter-control select option { background: var(--color-dashboard-card); color: var(--color-ink); }
+.traffic-status-filter-control { display: inline-flex; min-width: 112px; max-width: 240px; min-height: 44px; align-items: center; border: 1px solid var(--color-rule); border-radius: 9px; background: var(--color-dashboard-card); color: var(--color-ink-2); padding: 0 11px; }
+.traffic-position-filter-control { min-width: 145px; }
+.traffic-filter-trigger { display: flex; width: 100%; min-width: 0; align-items: center; gap: 7px; border: 0; background: transparent; color: inherit; cursor: pointer; text-align: left; }
+.traffic-filter-trigger span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 650; }
+.traffic-filter-trigger:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.traffic-filter-option-icon { flex: 0 0 17px; color: var(--color-muted); }
 .traffic-status-filter-control:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 .traffic-primary-button {
@@ -2104,13 +2107,29 @@ html:not([data-theme="dark"]) .dashboard-home .dashboard-account-card {
 .traffic-bulk-note { margin-top: 12px; }
 .traffic-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 
-html[data-theme="dark"] .traffic-lights-page { color: var(--color-ink-dark); }
+html[data-theme="dark"] .traffic-lights-page {
+  --color-dashboard-card: #1d2a40;
+  --color-paper-2: #273751;
+  --color-ink-deep: #edf3fb;
+  --color-muted-dim-3: #aabbd5;
+  --color-rule-row: #34445d;
+  color: var(--color-ink-dark);
+}
+
 html[data-theme="dark"] .traffic-lights-muted { color: var(--color-muted-dark-3); }
 html[data-theme="dark"] .traffic-summary-copy strong,
 html[data-theme="dark"] .traffic-table-heading h2,
 html[data-theme="dark"] .traffic-employee-name { color: var(--color-ink-dark); }
 html[data-theme="dark"] .traffic-table tbody tr:hover th,
-html[data-theme="dark"] .traffic-table tbody tr:hover td { background-color: color-mix(in srgb, var(--color-accent) 9%, var(--color-dashboard-card)); }
+html[data-theme="dark"] .traffic-table tbody tr:hover td { background-color: color-mix(in srgb, var(--color-accent) 12%, var(--color-dashboard-card)); }
+
+/* Status menus render in a body portal, so give them explicit dark surfaces. */
+html[data-theme="dark"] .traffic-status-menu {
+  --color-dashboard-card: #1d2a40;
+  --color-rule: #3a4961;
+  --color-ink: #edf3fb;
+  --color-ink-deep: #edf3fb;
+}
 
 @media (max-width: 760px) {
   .traffic-summary-grid { grid-template-columns: repeat(3, minmax(94px, 1fr)); }
