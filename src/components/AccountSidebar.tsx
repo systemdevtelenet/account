@@ -11,7 +11,6 @@ import {
   Home,
   LogOut,
   Settings,
-  TrafficCone,
   UsersRound,
 } from "lucide-react";
 import UserAvatar from "./UserAvatar";
@@ -27,6 +26,23 @@ type AccountSidebarProps = {
   mobileOpen?: boolean;
   onClose?: () => void;
 };
+
+/** Draws a compact signal icon with the familiar red, amber, and green lights. */
+function TrafficLightIcon({ size }: { size: number }) {
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" className="shrink-0" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="8" y="1.5" width="8" height="21" rx="2.2" />
+      <path d="M8 2.7H2.5v2.5A4.8 4.8 0 0 0 7.3 10M16 2.7h5.5v2.5a4.8 4.8 0 0 1-4.8 4.8M8 9.5H2.5V12a4.8 4.8 0 0 0 4.8 4.8M16 9.5h5.5V12a4.8 4.8 0 0 1-4.8 4.8M8 16.3H2.5v2.5a4.8 4.8 0 0 0 4.8 4.8M16 16.3h5.5v2.5a4.8 4.8 0 0 1-4.8 4.8" />
+      <circle cx="12" cy="5.2" r="2.2" />
+      <circle cx="12" cy="12" r="2.2" />
+      <circle cx="12" cy="18.8" r="2.2" />
+      <circle cx="8.9" cy="3" r="0.35" fill="currentColor" />
+      <circle cx="15.1" cy="3" r="0.35" fill="currentColor" />
+      <circle cx="8.9" cy="21" r="0.35" fill="currentColor" />
+      <circle cx="15.1" cy="21" r="0.35" fill="currentColor" />
+    </svg>
+  );
+}
 
 /** Renders account navigation, highlights the active section, and exposes the responsive sidebar controls. */
 export default function AccountSidebar({
@@ -172,7 +188,7 @@ export default function AccountSidebar({
                   : "hover:bg-[var(--color-table-head-light)]"
             }`}
           >
-            <TrafficCone size={18} /> <span className="account-sidebar-label">Traffic Lights</span>
+            <TrafficLightIcon size={18} /> <span className="account-sidebar-label">Traffic Lights</span>
           </Link>
           <Link
             href={rosterPath}
@@ -259,7 +275,7 @@ export default function AccountSidebar({
             isTrafficLightsActive ? "bg-white/20 text-white" : "hover:bg-white/20"
           }`}
         >
-          <TrafficCone size={19} />
+          <TrafficLightIcon size={19} />
           <span>Traffic</span>
         </Link>
         <Link
