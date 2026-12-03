@@ -2,12 +2,51 @@ import "server-only";
 
 import type { AccessResult } from "../auth/access";
 import { isTeamLeadForAccount } from "../auth/access";
+import { getDashboardTrafficLightsOverview } from "../supabase/traffic-light-analytics";
 import { getAccountWorkforce, getDashboardWorkforce } from "../supabase/workforce-data";
+import type { TrafficLightsOverview } from "../traffic-lights-types";
 
 type AllowedActor = Extract<AccessResult, { status: "allowed" }>["actor"];
 
+type AssistantTrafficLights = {
+  available: true;
+  currentFriday: string;
+  totals: TrafficLightsOverview["totals"];
+  accounts: Array<Pick<TrafficLightsOverview["accounts"][number], "accountCode" | "accountName" | "assignedEmployees" | "checkedIn" | "statusCounts">>;
+  weeklyTrend: TrafficLightsOverview["weeklyTrend"];
+} | { available: false };
+
+/** Reduces Traffic Lights aggregates to count-only assistant context. */
+async function loadTrafficLightsContext(actor: AllowedActor, accountCode?: string): Promise<AssistantTrafficLights> {
+  try {
+    const scope = actor.role === "team-lead" ? actor.workforceScope : undefined;
+    const data = await getDashboardTrafficLightsOverview(scope, accountCode);
+    return {
+      available: true,
+      currentFriday: data.currentFriday,
+      totals: data.totals,
+      accounts: data.accounts.map(({ accountCode: code, accountName, assignedEmployees, checkedIn, statusCounts }) => ({
+        accountCode: code,
+        accountName,
+        assignedEmployees,
+        checkedIn,
+        statusCounts,
+      })),
+      weeklyTrend: data.weeklyTrend,
+    };
+  } catch (error) {
+    console.error("[workforce-assistant] Could not load Traffic Lights aggregates", {
+      message: error instanceof Error ? error.message : String(error),
+    });
+    return { available: false };
+  }
+}
+
 /** Loads only the signed-in actor's existing, aggregated dashboard data for the model. */
-export async function getWorkforceAssistantContext(actor: AllowedActor, accountCode?: string) {
+export async function getWorkforceAssistantContext(
+  actor: AllowedActor,
+  accountCode?: string,
+) {
   const scope = actor.role === "team-lead" ? actor.workforceScope : undefined;
   const reportingYear = Number(new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Manila",
@@ -16,7 +55,10 @@ export async function getWorkforceAssistantContext(actor: AllowedActor, accountC
 
   if (accountCode) {
     if (!isTeamLeadForAccount(actor, accountCode)) return null;
-    const data = await getAccountWorkforce(accountCode, "Year", undefined, scope);
+    const [data, trafficLights] = await Promise.all([
+      getAccountWorkforce(accountCode, "Year", undefined, scope),
+      loadTrafficLightsContext(actor, accountCode),
+    ]);
     if (!data) return null;
 
     return {
@@ -33,10 +75,14 @@ export async function getWorkforceAssistantContext(actor: AllowedActor, accountC
         quarterlyExits: data.quarterlyExits,
         annualSeparationReasons: data.annualSeparationReasons.slice(0, 10),
       },
+      ...(trafficLights ? { trafficLights } : {}),
     };
   }
 
-  const data = await getDashboardWorkforce("Year", undefined, scope);
+  const [data, trafficLights] = await Promise.all([
+    getDashboardWorkforce("Year", undefined, scope),
+    loadTrafficLightsContext(actor),
+  ]);
 
   return {
     scope: "dashboard" as const,
@@ -61,5 +107,6 @@ export async function getWorkforceAssistantContext(actor: AllowedActor, accountC
         employeesOnLeave,
       })),
     },
+    ...(trafficLights ? { trafficLights } : {}),
   };
 }

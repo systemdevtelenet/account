@@ -2,9 +2,10 @@
 
 import { BarChart3, CalendarDays, UserRoundX, Users } from "lucide-react";
 import AccountOverviewChart from "../accounts/AccountOverviewChart";
+import TrafficLightsOverview from "./TrafficLightsOverview";
 import type { DashboardWorkforceSummary } from "../../lib/supabase/workforce-data";
 import type { WorkforcePeriod } from "../../lib/workforce-chart-range";
-import AttritionSummary from "./AttritionSummary";
+import type { TrafficLightsOverview as TrafficLightsData } from "../../lib/traffic-lights-types";
 
 export type OverviewPeriod = WorkforcePeriod;
 
@@ -17,6 +18,9 @@ type Props = {
   data: DashboardWorkforceSummary | null;
   loading: boolean;
   error: string;
+  trafficData: TrafficLightsData | null;
+  trafficLoading?: boolean;
+  trafficError?: string;
 };
 
 const metrics = [
@@ -36,7 +40,7 @@ function formatMetric(field: (typeof metrics)[number]["field"], data: DashboardW
   return data[field].toLocaleString();
 }
 
-const panel = "dashboard-analytics-panel min-w-0 rounded-xl border p-4 sm:p-5";
+const panel = "dashboard-analytics-panel h-full min-w-0 rounded-xl border p-4 sm:p-5";
 
 /** Renders the workforce KPI cards and hires-versus-exits chart for the selected reporting period. */
 export default function WorkforceOverview({
@@ -48,6 +52,9 @@ export default function WorkforceOverview({
   data,
   loading,
   error,
+  trafficData,
+  trafficLoading = false,
+  trafficError = "",
 }: Props) {
   return (
     <div className="w-full" aria-busy={loading}>
@@ -85,43 +92,46 @@ export default function WorkforceOverview({
         })}
       </div>
 
-      <article className={panel}>
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-bold">Onboarding and offboarding</h3>
-            <p className="dashboard-analytics-muted mt-1 text-xs">
-              Counts from employee start dates and recorded offboarding history.
+      <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-2">
+        <article className={panel}>
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold">Onboarding and offboarding</h3>
+              <p className="dashboard-analytics-muted mt-1 text-xs">
+                Counts from employee start dates and recorded offboarding history.
+              </p>
+            </div>
+            <div className="flex items-center gap-1" role="group" aria-label="Trend time range">
+              {(["Week", "Month", "Quarter", "Year"] as const).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => onPeriodChange(item)}
+                  aria-pressed={period === item}
+                  className={`min-h-10 border-b-2 px-2.5 py-2 text-[11px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] ${period === item ? "border-[var(--color-focus)] font-bold text-[var(--color-ink)]" : "border-transparent text-[var(--color-muted)] hover:text-[var(--color-ink)]"}`}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          </div>
+          {data && !data.offboardingHistoryAvailable && (
+            <p role="status" className="mb-2 text-xs text-amber-700">
+              Offboarding history is not available in the connected database; onboarding counts are still shown.
             </p>
-          </div>
-          <div className="flex items-center gap-1" role="group" aria-label="Trend time range">
-            {(["Week", "Month", "Quarter", "Year"] as const).map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => onPeriodChange(item)}
-                aria-pressed={period === item}
-                className={`min-h-10 border-b-2 px-2.5 py-2 text-[11px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] ${period === item ? "border-[var(--color-focus)] font-bold text-[var(--color-ink)]" : "border-transparent text-[var(--color-muted)] hover:text-[var(--color-ink)]"}`}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-        </div>
-        {data && !data.offboardingHistoryAvailable && (
-          <p role="status" className="mb-2 text-xs text-amber-700">
-            Offboarding history is not available in the connected database; onboarding counts are still shown.
-          </p>
-        )}
-        {data ? (
-          <AccountOverviewChart darkMode={darkMode} grouping={period} anchorDate={anchorDate} onNavigate={onNavigate} data={data.chart} />
-        ) : (
-          <div className="grid min-h-[320px] place-items-center text-sm text-[var(--color-muted)]">
-            {loading ? "Loading workforce movement…" : "No workforce data available."}
-          </div>
-        )}
-      </article>
+          )}
+          {data ? (
+            <AccountOverviewChart darkMode={darkMode} grouping={period} anchorDate={anchorDate} onNavigate={onNavigate} data={data.chart} />
+          ) : (
+            <div className="grid min-h-[320px] place-items-center text-sm text-[var(--color-muted)]">
+              {loading ? "Loading workforce movement…" : "No workforce data available."}
+            </div>
+          )}
+        </article>
 
-      <AttritionSummary data={data} loading={loading} />
+        <TrafficLightsOverview data={trafficData} loading={trafficLoading} error={trafficError} />
+      </div>
+
     </div>
   );
 }

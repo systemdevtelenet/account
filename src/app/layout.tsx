@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import { InlineScript } from "@/components/InlineScript";
+import FeedbackProvider from "@/components/FeedbackProvider";
 import "./globals.css";
 
 // Register the app's fonts as CSS variables so components can use them consistently.
@@ -44,7 +45,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       >
         {/* Mark scripting availability before paint; <html> suppresses that intentional DOM change during hydration. */}
         <InlineScript html="document.documentElement.dataset.js='true';" />
-        {children}
+        <FeedbackProvider>{children}</FeedbackProvider>
       </body>
     </html>
   );

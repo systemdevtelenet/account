@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ChevronLeft, ChevronRight, Download, RotateCcw, Search } from "lucide-react";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { useFeedback } from "@/components/FeedbackProvider";
 import AccountSidebar from "../../components/AccountSidebar";
 import AccountHeader from "./AccountHeader";
 import useAccountSidebar from "./useAccountSidebar";
@@ -85,8 +86,8 @@ export default function RosterListPage() {
   const [actionDate, setActionDate] = useState("");
   const [actionReason, setActionReason] = useState("");
   const [targetPositionId, setTargetPositionId] = useState("");
-  const [actionError, setActionError] = useState("");
   const [savingAction, setSavingAction] = useState(false);
+  const notify = useFeedback();
   const panelClass = darkMode ? "border-[var(--color-rule-dark)] bg-[var(--color-panel-dark)] text-[var(--color-ink-dark)]" : "border-[var(--color-rule-card)] bg-white text-[var(--color-ink-strong)]";
 
   const employeeRows = rosterData?.employees ?? EMPTY_EMPLOYEES;
@@ -118,14 +119,12 @@ export default function RosterListPage() {
     setActionDate(todayInManila());
     setActionReason("");
     setTargetPositionId("");
-    setActionError("");
   };
 
   /** Saves action and reports persistence failures to the caller. */
   const saveAction = async () => {
     if (!pendingAction || savingAction) return;
     setSavingAction(true);
-    setActionError("");
     try {
       const response = await fetch(`/api/accounts/${encodeURIComponent(accountSlug)}/roster`, {
         method: "POST",
@@ -140,10 +139,16 @@ export default function RosterListPage() {
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "Could not save this roster action.");
+      notify({
+        type: "success",
+        title: pendingAction.action === "offboard" ? "Employee offboarded" : "Employee promoted",
+        message: `${pendingAction.employee.employeeName} was successfully ${pendingAction.action === "offboard" ? "offboarded" : "promoted"}.`,
+      });
       setPendingAction(null);
       clearClientDataCache();
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Could not save this roster action.");
+      const message = error instanceof Error ? error.message : "Could not save this roster action.";
+      notify({ type: "error", title: "Roster update failed", message });
     } finally {
       setSavingAction(false);
     }
@@ -361,7 +366,6 @@ export default function RosterListPage() {
                 </label>
               )}
               {pendingAction.action === "offboard" && <p className="text-xs text-[var(--color-muted)]">Company exit reasons also change the employee status. Account exit reasons only close this account assignment.</p>}
-              {actionError && <p role="alert" className={`text-sm ${darkMode ? "text-[var(--color-negative-dark)]" : "text-[var(--color-negative)]"}`}>{actionError}</p>}
             </div>
             <div className="mt-6 flex justify-end gap-2">
               <button type="button" disabled={savingAction} onClick={() => setPendingAction(null)} className="min-h-11 rounded-md border border-[var(--color-rule)] px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]">Cancel</button>

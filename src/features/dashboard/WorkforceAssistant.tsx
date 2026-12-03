@@ -23,6 +23,30 @@ const suggestions = [
   { label: "Compare my accounts", icon: Building2 },
   { label: "Show this year's workforce trend", icon: TrendingUp },
 ];
+const MAX_REQUEST_MESSAGES = 8;
+const MAX_REQUEST_MESSAGE_LENGTH = 1_200;
+const MAX_REQUEST_HISTORY_LENGTH = 4_000;
+
+/** Keeps the newest contiguous chat context within the assistant API's message and character limits. */
+function buildRequestMessages(messages: Message[]) {
+  const recentMessages = messages
+    .filter((message) => message.content.trim().length > 0)
+    .slice(-MAX_REQUEST_MESSAGES);
+  const selected: Message[] = [];
+  let totalLength = 0;
+
+  for (let index = recentMessages.length - 1; index >= 0; index -= 1) {
+    const message = recentMessages[index];
+    const shortenedContent = message.content.length > MAX_REQUEST_MESSAGE_LENGTH
+      ? `${message.content.slice(0, MAX_REQUEST_MESSAGE_LENGTH - 1).trimEnd()}…`
+      : message.content;
+    if (totalLength + shortenedContent.length > MAX_REQUEST_HISTORY_LENGTH) break;
+    selected.push({ role: message.role, content: shortenedContent });
+    totalLength += shortenedContent.length;
+  }
+
+  return selected.reverse();
+}
 
 /** Loads and validates a bounded conversation from the current user’s local storage key. */
 function readConversation(storageKey: string): Message[] {
@@ -382,7 +406,7 @@ export default function WorkforceAssistant({
         cache: "no-store",
         signal: controller.signal,
         body: JSON.stringify({
-          messages: nextMessages.slice(-8),
+          messages: buildRequestMessages(nextMessages),
           ...(accountCode ? { accountCode } : {}),
         }),
       });

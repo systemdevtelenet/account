@@ -11,6 +11,7 @@ import {
   Home,
   LogOut,
   Settings,
+  TrafficCone,
   UsersRound,
 } from "lucide-react";
 import UserAvatar from "./UserAvatar";
@@ -52,10 +53,12 @@ export default function AccountSidebar({
   // Build all destinations from the same root to keep desktop and mobile links aligned.
   const overviewPath = accountBasePath;
   const separationPath = `${accountBasePath}/separation-analysis`;
+  const trafficLightsPath = `${accountBasePath}/traffic-lights`;
   const rosterPath = `${accountBasePath}/roster-list`;
   const settingsPath = `${accountBasePath}/settings`;
   const isOverviewActive = pathname === overviewPath;
   const isSeparationActive = pathname === separationPath;
+  const isTrafficLightsActive = pathname === trafficLightsPath;
   const isRosterActive = pathname === rosterPath;
   const isSettingsActive = pathname === settingsPath;
 
@@ -98,7 +101,6 @@ export default function AccountSidebar({
         ) : (
           <Link
             href="/dashboard"
-            prefetch={false}
             aria-label="Operations dashboard home"
             className="account-sidebar-brand flex min-h-11 items-center gap-3 rounded-lg px-2"
           >
@@ -115,7 +117,6 @@ export default function AccountSidebar({
         {!hideHomeLink && (
           <Link
             href="/dashboard"
-            prefetch={false}
             aria-label="Operation System home"
             title="Operation System home"
             className={`account-sidebar-main-link mt-5 flex items-center gap-2 px-2 text-[11px] font-semibold ${darkMode ? "text-[var(--color-muted-dark)]" : "text-[var(--color-muted-dim-4)]"}`}
@@ -156,6 +157,22 @@ export default function AccountSidebar({
             }`}
           >
             <BarChart3 size={18} /> <span className="account-sidebar-label">Separation Analysis</span>
+          </Link>
+          <Link
+            href={trafficLightsPath}
+            prefetch={false}
+            aria-label="Traffic Lights"
+            aria-current={isTrafficLightsActive ? "page" : undefined}
+            title="Traffic Lights"
+            className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 ${
+              isTrafficLightsActive
+                ? "bg-white/20 text-white"
+                : darkMode
+                  ? "text-[var(--color-ink-dark-2)] hover:bg-white/5"
+                  : "hover:bg-[var(--color-table-head-light)]"
+            }`}
+          >
+            <TrafficCone size={18} /> <span className="account-sidebar-label">Traffic Lights</span>
           </Link>
           <Link
             href={rosterPath}
@@ -206,7 +223,7 @@ export default function AccountSidebar({
       {/* Mobile navigation reuses the same destinations and active-route state as desktop. */}
       <nav
         aria-label="Account navigation"
-        className="account-mobile-nav fixed right-3 bottom-3 left-3 z-50 grid grid-cols-4 gap-1 rounded-xl border px-2 py-2 shadow-[0_8px_24px_var(--color-mobile-nav-shadow)] lg:hidden"
+        className="account-mobile-nav fixed right-3 bottom-3 left-3 z-50 grid grid-cols-5 gap-1 rounded-xl border px-2 py-2 shadow-[0_8px_24px_var(--color-mobile-nav-shadow)] lg:hidden"
       >
         <Link
           href={overviewPath}
@@ -233,6 +250,17 @@ export default function AccountSidebar({
         >
           <BarChart3 size={19} />
           <span>Analysis</span>
+        </Link>
+        <Link
+          href={trafficLightsPath}
+          prefetch={false}
+          aria-current={isTrafficLightsActive ? "page" : undefined}
+          className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[9px] font-medium ${
+            isTrafficLightsActive ? "bg-white/20 text-white" : "hover:bg-white/20"
+          }`}
+        >
+          <TrafficCone size={19} />
+          <span>Traffic</span>
         </Link>
         <Link
           href={rosterPath}
