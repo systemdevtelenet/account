@@ -422,14 +422,9 @@ export default function TrafficLightsPage({ accountCode }: { accountCode: string
         <section className="account-content traffic-lights-content space-y-3 px-4 pt-[76px] pb-24 sm:px-7 lg:pb-8" aria-busy={loading}>
           <div className="traffic-lights-page w-full space-y-3">
             <div className="traffic-page-heading">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="traffic-signal-mark" aria-hidden="true">
-                  <i className="traffic-signal-red" /><i className="traffic-signal-amber" /><i className="traffic-signal-green" />
-                </span>
-                <div className="min-w-0">
-                  <h1 className="text-[25px] font-bold leading-tight tracking-tight sm:text-[29px]">Traffic Lights</h1>
-                  <p className="traffic-lights-muted text-xs sm:text-sm">Weekly employee check-ins for {data?.accountName ?? accountCode}.</p>
-                </div>
+              <div className="min-w-0">
+                <h1 className="text-[25px] font-bold leading-tight tracking-tight sm:text-[29px]">Traffic Lights</h1>
+                <p className="traffic-lights-muted text-xs sm:text-sm">Weekly employee check-ins for {data?.accountName ?? accountCode}.</p>
               </div>
               <div className="traffic-month-control">
                 <button type="button" onClick={() => changeMonth(shiftMonth(month, -1))} aria-label="Previous month" className="traffic-icon-button">
