@@ -1,49 +1,31 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Bell, ChevronDown, Moon, Search, Sun } from "lucide-react";
+import { ChevronDown, Moon, Sun } from "lucide-react";
 import useCurrentRole from "../features/auth/useCurrentRole";
 import useDashboardTheme, {
   THEME_CHANGE_EVENT,
   THEME_STORAGE_KEY,
 } from "../features/dashboard/useDashboardTheme";
 import { clearClientDataCache } from "../features/workforce/useLiveWorkforceResource";
-import {
-  getAccountSearchSnapshot,
-  getServerAccountSearchSnapshot,
-  setAccountSearch,
-  subscribeToAccountSearch,
-} from "../lib/account-search";
-import NotificationPanel from "./NotificationPanel";
 import UserAvatar from "./UserAvatar";
 
 type HeaderProps = {
   initialDarkMode?: boolean;
 };
 
-// Render the portal header and manage its search, theme, notification, and profile controls.
+// Render the portal header and manage its search, theme, and profile controls.
 export default function Header({ initialDarkMode = false }: HeaderProps) {
   // Get the current user's role details for the profile control.
   const { roleLabel, displayName, email, avatarUrl, initials } = useCurrentRole();
   // Use the router to navigate after a successful sign-out request.
   const router = useRouter();
-  // Avoid re-navigating when a search is submitted from the dashboard itself.
-  const pathname = usePathname();
   // Subscribe to browser theme changes; use the initial value during server rendering.
   const darkMode = useDashboardTheme(initialDarkMode);
-  const accountSearch = useSyncExternalStore(
-    subscribeToAccountSearch,
-    getAccountSearchSnapshot,
-    getServerAccountSearchSnapshot,
-  );
-  // Track visibility of the header's interactive panels and search field.
+  // Track visibility of the profile menu.
   const [profileOpen, setProfileOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  // Hold the search input so it can be focused when search opens.
-  const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Sign out the user, navigate to login, and refresh the current route.
   const handleSignOut = async () => {
@@ -51,18 +33,6 @@ export default function Header({ initialDarkMode = false }: HeaderProps) {
     clearClientDataCache();
     router.replace("/login");
     router.refresh();
-  };
-
-  // Toggle search visibility and focus the input after it enters the layout.
-  const toggleSearch = () => {
-    // Compute and store the next visibility state.
-    const nextSearchState = !searchOpen;
-    setSearchOpen(nextSearchState);
-
-    if (nextSearchState) {
-      // Wait for the expanding search field to enter the layout before focusing it.
-      requestAnimationFrame(() => searchInputRef.current?.focus());
-    }
   };
 
   // Toggle the active theme and persist it for future visits.
@@ -98,47 +68,6 @@ export default function Header({ initialDarkMode = false }: HeaderProps) {
       </div>
 
       <div className="relative flex items-center gap-1.5 sm:gap-2.5">
-        <div
-          className={`flex h-9 items-center overflow-hidden rounded-full border border-white/30 bg-[var(--color-brand-field)] text-[var(--color-ink-on-brand)] transition-[background-color,border-color] duration-200 focus-within:border-white/70 focus-within:bg-[var(--color-brand-control-hover)] sm:h-10 ${
-            searchOpen
-              ? "absolute right-0 z-[60] w-[min(210px,calc(100vw-28px))] bg-[var(--color-brand-strong)] sm:static sm:w-[210px] sm:bg-[var(--color-brand-control-hover)]"
-              : "w-9 sm:w-10"
-          }`}
-        >
-          <button
-            type="button"
-            className="grid h-11 w-11 shrink-0 place-items-center bg-transparent text-inherit"
-            aria-label={searchOpen ? "Close search" : "Open search"}
-            aria-expanded={searchOpen}
-            onClick={toggleSearch}
-          >
-            <Search aria-hidden="true" size={18} />
-          </button>
-          <input
-            ref={searchInputRef}
-            className={`w-[150px] min-w-[150px] translate-x-2 bg-transparent text-xs text-white outline-none transition-[opacity,transform] duration-200 placeholder:text-[var(--color-placeholder-on-brand)] ${
-              searchOpen ? "translate-x-0 opacity-100" : "opacity-0"
-            }`}
-            aria-label="Search accounts"
-            placeholder="Search accounts"
-            tabIndex={searchOpen ? 0 : -1}
-            value={accountSearch}
-            onChange={(event) => setAccountSearch(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                if (pathname !== "/dashboard") router.push("/dashboard");
-              } else if (event.key === "Escape") {
-                setAccountSearch("");
-                setSearchOpen(false);
-              }
-            }}
-            onBlur={(event) => {
-              if (!event.currentTarget.value) setSearchOpen(false);
-            }}
-          />
-        </div>
-
         <button
           type="button"
           aria-pressed={darkMode}
@@ -152,23 +81,6 @@ export default function Header({ initialDarkMode = false }: HeaderProps) {
             <Moon aria-hidden="true" size={24} />
           )}
         </button>
-
-        <div className="relative">
-          <button
-            type="button"
-            className="relative grid h-11 w-11 place-items-center rounded-full bg-[var(--color-brand-control)] transition-colors hover:bg-white/15"
-            aria-label="Notifications"
-            aria-expanded={notificationsOpen}
-            aria-controls="portal-notifications"
-            onClick={() => setNotificationsOpen(!notificationsOpen)}
-          >
-            <Bell aria-hidden="true" size={24} />
-          </button>
-
-          {notificationsOpen && (
-            <NotificationPanel darkMode={darkMode} />
-          )}
-        </div>
 
         <button
           type="button"

@@ -98,6 +98,7 @@ export default function AccountSidebar({
         ) : (
           <Link
             href="/dashboard"
+            prefetch={false}
             aria-label="Operations dashboard home"
             className="account-sidebar-brand flex min-h-11 items-center gap-3 rounded-lg px-2"
           >
@@ -114,6 +115,7 @@ export default function AccountSidebar({
         {!hideHomeLink && (
           <Link
             href="/dashboard"
+            prefetch={false}
             aria-label="Operation System home"
             title="Operation System home"
             className={`account-sidebar-main-link mt-5 flex items-center gap-2 px-2 text-[11px] font-semibold ${darkMode ? "text-[var(--color-muted-dark)]" : "text-[var(--color-muted-dim-4)]"}`}
@@ -125,6 +127,7 @@ export default function AccountSidebar({
           {/* Exact route matches avoid marking a parent item active on nested pages. */}
           <Link
             href={overviewPath}
+            prefetch={false}
             aria-label="Core Staffing"
             aria-current={isOverviewActive ? "page" : undefined}
             title="Core Staffing"
@@ -140,6 +143,7 @@ export default function AccountSidebar({
           </Link>
           <Link
             href={separationPath}
+            prefetch={false}
             aria-label="Separation Analysis"
             aria-current={isSeparationActive ? "page" : undefined}
             title="Separation Analysis"
@@ -155,6 +159,7 @@ export default function AccountSidebar({
           </Link>
           <Link
             href={rosterPath}
+            prefetch={false}
             aria-label="Promotion & Offboarding"
             aria-current={isRosterActive ? "page" : undefined}
             title="Promotion & Offboarding"
@@ -171,6 +176,7 @@ export default function AccountSidebar({
           </Link>
           <Link
             href={settingsPath}
+            prefetch={false}
             aria-label="Settings"
             aria-current={isSettingsActive ? "page" : undefined}
             title="Settings"
@@ -204,6 +210,7 @@ export default function AccountSidebar({
       >
         <Link
           href={overviewPath}
+          prefetch={false}
           aria-current={isOverviewActive ? "page" : undefined}
           className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[9px] font-medium ${
             isOverviewActive
@@ -216,6 +223,7 @@ export default function AccountSidebar({
         </Link>
         <Link
           href={separationPath}
+          prefetch={false}
           aria-current={isSeparationActive ? "page" : undefined}
           className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[9px] font-medium ${
             isSeparationActive
@@ -228,6 +236,7 @@ export default function AccountSidebar({
         </Link>
         <Link
           href={rosterPath}
+          prefetch={false}
           aria-current={isRosterActive ? "page" : undefined}
           className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[9px] font-medium ${
             isRosterActive
@@ -240,6 +249,7 @@ export default function AccountSidebar({
         </Link>
         <Link
           href={settingsPath}
+          prefetch={false}
           aria-current={isSettingsActive ? "page" : undefined}
           className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[9px] font-medium ${isSettingsActive ? "bg-white/20 text-white" : "hover:bg-white/20"}`}
         >

@@ -41,10 +41,10 @@ See [docs/ci-cd.md](docs/ci-cd.md) for the GitHub Actions workflow and required 
 
 ## AI Workforce Assistant
 
-The dashboard assistant uses OpenRouter's free-model router. Add the API key to the server environment (for local development, `.env.local`):
+The dashboard assistant uses Groq with GPT-OSS 20B as primary and GPT-OSS 120B as fallback. Add the API key to the server environment (for local development, `.env.local`):
 
 ```dotenv
-OPENROUTER_API_KEY=your_openrouter_api_key
+GROQ_API_KEY=your_groq_api_key
 ```
 
-Optionally set `OPENROUTER_SITE_URL` to the deployed app URL for OpenRouter attribution. The assistant is disabled with a setup message until the server key is configured. It sends only the current user's access-scoped aggregate workforce data to OpenRouter; it does not send employee names, codes, or roster records.
+The assistant is disabled with a setup message until the server key is configured. It sends only the current user's access-scoped aggregate workforce data to Groq; it does not send employee names, codes, or roster records.

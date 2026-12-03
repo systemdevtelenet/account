@@ -4,6 +4,14 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BrainCircuit, Building2, ChartColumnIncreasing, Database, LoaderCircle, Maximize2, Minimize2, Plus, Send, ShieldCheck, Sparkles, Square, TrendingUp, X } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string; interrupted?: boolean };
+type ProviderQuota = {
+  requestsRemaining: number | null;
+  requestsLimit: number | null;
+  tokensRemaining: number | null;
+  tokensLimit: number | null;
+  requestsReset: string | null;
+  tokensReset: string | null;
+};
 type DeliveryAnimation = {
   messageIndex: number;
   content: string;
@@ -203,6 +211,7 @@ export default function WorkforceAssistant({
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
+  const [providerQuota, setProviderQuota] = useState<ProviderQuota | null>(null);
   const [typingMessageIndex, setTypingMessageIndex] = useState<number | null>(null);
   const [typedCharacterCount, setTypedCharacterCount] = useState(0);
   const busy = sending || typingMessageIndex !== null;
@@ -214,7 +223,7 @@ export default function WorkforceAssistant({
       ]
     : suggestions;
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const messagesRef = useRef<HTMLDivElement>(null);
   const deliveryOverlayRef = useRef<HTMLDivElement>(null);
   const deliveryTargetRef = useRef<HTMLParagraphElement>(null);
@@ -377,11 +386,14 @@ export default function WorkforceAssistant({
           ...(accountCode ? { accountCode } : {}),
         }),
       });
+      const quota = response.headers.get("x-groq-quota");
+      if (quota) setProviderQuota(JSON.parse(quota) as ProviderQuota);
       if (!response.ok) {
         const result = await response.json() as { error?: string };
         throw new Error(result.error || "Could not get an answer.");
       }
-      const result = await response.json() as { answer?: string; error?: string };
+      const result = await response.json() as { answer?: string; error?: string; quota?: ProviderQuota | null };
+      if (result.quota) setProviderQuota(result.quota);
       if (controller.signal.aborted) return;
       if (!result.answer) throw new Error("The free model did not return an answer. Please try again.");
 
@@ -575,12 +587,23 @@ export default function WorkforceAssistant({
             <footer className="dashboard-ai-composer">
               <form className="dashboard-ai-form" onSubmit={submit}>
                 <label className="sr-only" htmlFor="dashboard-ai-input">Ask about staffing or attrition</label>
-                <input
+                <textarea
                   ref={inputRef}
                   id="dashboard-ai-input"
                   maxLength={1200}
+                  rows={1}
                   value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
+                  onChange={(event) => {
+                    setDraft(event.target.value);
+                    event.currentTarget.style.height = "auto";
+                    event.currentTarget.style.height = `${Math.min(event.currentTarget.scrollHeight, 144)}px`;
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.shiftKey) {
+                      event.preventDefault();
+                      if (draft.trim() && !busy) void ask(draft, true);
+                    }
+                  }}
                   placeholder="Ask about staffing or attrition…"
                   disabled={sending}
                 />
@@ -593,6 +616,9 @@ export default function WorkforceAssistant({
                 )}
               </form>
               <p className="dashboard-ai-footnote"><ShieldCheck size={12} aria-hidden="true" /> AI can make mistakes. Verify important figures against the dashboard.</p>
+              {providerQuota && <p className="dashboard-ai-footnote" aria-live="polite">
+                Groq free plan: 30 requests/min · {providerQuota.tokensRemaining ?? "—"} tokens remaining this minute
+              </p>}
             </footer>
           </aside>
           {deliveryAnimation && (

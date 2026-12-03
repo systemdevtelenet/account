@@ -1,11 +1,20 @@
+import { createHash } from "node:crypto";
 import { getCurrentAccess, isTeamLeadForAccount } from "../../../../lib/auth/access";
 import { getWorkforceAssistantContext } from "../../../../lib/ai/workforce-assistant";
 
 export const runtime = "nodejs";
 
+// Bounded process-local cache: keys include actor, scope, conversation and source data.
+const answerCache = new Map<string, { answer: string; expires: number }>();
+// Failure cooldowns contain model IDs only and are bounded by the fixed model list.
+const modelCooldowns = new Map<string, number>();
 const MAX_MESSAGES = 8;
 const MAX_MESSAGE_LENGTH = 1_200;
 const MAX_REQUEST_BYTES = 20_000;
+const GROQ_CHAT_MODELS = [
+  "openai/gpt-oss-20b",
+  "openai/gpt-oss-120b",
+] as const;
 const PERSONAL_DETAILS_REFUSAL = "I can’t provide or retrieve personal details about employees. Sharing them here is restricted for security and privacy. If you need this information for your work, use an authorized employee records system.";
 
 const personalDetailsPatterns = [
@@ -27,7 +36,7 @@ function isPersonalDetailsRequest(question: string) {
 
 type AssistantContext = NonNullable<Awaited<ReturnType<typeof getWorkforceAssistantContext>>>;
 
-/** Formats an aggregate, account-scoped exit analysis when OpenRouter cannot produce an answer. */
+/** Formats an aggregate, account-scoped exit analysis when Groq cannot produce an answer. */
 function buildExitAnalysisFallback(context: AssistantContext, question: string) {
   const asksForExitAnalysis = /\b(?:attrition|turnover|exits?|separations?)\b/i.test(question) &&
     /\b(?:analy[sz]e|analysis|reason|why|cause|driver|breakdown|summari[sz]e|explain)\b/i.test(question);
@@ -60,7 +69,7 @@ function buildExitAnalysisFallback(context: AssistantContext, question: string) 
 }
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
-/** Extracts text-only content from supported OpenRouter response shapes. */
+/** Extracts text-only content from supported Groq response shapes. */
 function readTextContent(content: unknown): string {
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return "";
@@ -90,6 +99,22 @@ function privateJson(body: Record<string, string>, status: number) {
     status,
     headers: { "Cache-Control": "private, no-store, max-age=0" },
   });
+}
+
+/** Reads provider quota headers without exposing provider credentials or error details. */
+function readGroqQuota(response: Response) {
+  const read = (name: string) => {
+    const value = response.headers.get(name);
+    return value !== null && /^\d+$/.test(value) ? Number(value) : null;
+  };
+  return {
+    requestsRemaining: read("x-ratelimit-remaining-requests"),
+    requestsLimit: read("x-ratelimit-limit-requests"),
+    tokensRemaining: read("x-ratelimit-remaining-tokens"),
+    tokensLimit: read("x-ratelimit-limit-tokens"),
+    requestsReset: response.headers.get("x-ratelimit-reset-requests"),
+    tokensReset: response.headers.get("x-ratelimit-reset-tokens"),
+  };
 }
 
 /** Validates authentication, origin, payload, privacy and account access before requesting an assistant answer. */
@@ -148,22 +173,69 @@ export async function POST(request: Request) {
     return privateJson({ error: "You cannot access workforce data for this account." }, 403);
   }
 
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) {
-    return privateJson({ error: "The AI assistant is not configured yet. Add OPENROUTER_API_KEY to the server environment." }, 503);
-  }
+  const apiKey = process.env.GROQ_API_KEY;
+
 
   let assistantContext: AssistantContext | null = null;
+  const startedAt = Date.now();
   try {
     assistantContext = await getWorkforceAssistantContext(access.actor, accountCode);
     if (!assistantContext) return privateJson({ error: "No matching account data was found." }, 404);
     const context = assistantContext;
+    const question = conversation.at(-1)!.content.trim();
+    const metrics = context.scope === "account" ? context.account : context.workforce;
+    // Only exact, unambiguous current-total questions bypass generation.
+    const directFields: Array<[RegExp, number, string]> = [
+      [/^(?:how many|pila ang) (?:total )?employees[?.!]*$/i, metrics.totalEmployees, "Total employees"],
+      [/^(?:how many|pila ang) active employees[?.!]*$/i, metrics.activeEmployees, "Active employees"],
+      [/^(?:how many|pila ang) employees (?:are )?on leave[?.!]*$/i, metrics.employeesOnLeave, "Employees on leave"],
+    ];
+    const direct = directFields.find(([pattern]) => pattern.test(question));
+    if (direct) return privateJson({ answer: `${direct[2]}: **${direct[1]}**.` }, 200);
+
+    const reasonQuestion = /^(?:how many|pila ang) (?:employees )?(resigned|awol|terminated)(?: this year)?[?.!]*$/i.exec(question);
+    if (reasonQuestion && metrics.annualExitCount !== null) {
+      const reason = metrics.annualSeparationReasons.find(({ label }) => label.toLowerCase() === reasonQuestion[1].toLowerCase());
+      return privateJson({ answer: `${reasonQuestion[1]} in ${context.reportingYear}: **${reason?.count ?? 0}**.` }, 200);
+    }
+    if (/^(?:analyze|analyse|summarize) (?:the )?attrition(?: for)? (?:this year|this year and give the reason)[?.!]*$/i.test(question)) {
+      const analysis = buildExitAnalysisFallback(context, question);
+      if (analysis) return privateJson({ answer: analysis }, 200);
+    }
+
+    const recentConversation = conversation.slice(-4);
+    const topics = recentConversation.filter(({ role }) => role === "user").map(({ content }) => content).join(" ");
+    const exitQuestion = /exit|resign|awol|terminat|attrition|separat|offboard|quarter/i.test(topics);
+    const staffingQuestion = /staff|employee|headcount|active|leave|roster|hire|onboard/i.test(topics);
+    const focusedMetrics: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(metrics)) {
+      const isExitMetric = /exit|resign|separation/i.test(key);
+      const isAccountList = key === "accounts";
+      if ((!exitQuestion && !staffingQuestion) ||
+          (isExitMetric && exitQuestion) ||
+          (key === "totalEmployees" && exitQuestion) ||
+          (!isExitMetric && !isAccountList && staffingQuestion) ||
+          (isAccountList && /accounts?|compare/i.test(topics))) focusedMetrics[key] = value;
+    }
+    const focusedContext = {
+      scope: context.scope, reportingYear: context.reportingYear,
+      ...(context.scope === "account" ? { accountName: context.account.accountName } : {}),
+      metrics: focusedMetrics,
+    };
+    const cacheKey = createHash("sha256").update(JSON.stringify({
+      version: 2, provider: "groq", actor: access.actor, context, conversation: recentConversation,
+    })).digest("hex");
+    const cached = answerCache.get(cacheKey);
+    if (cached && cached.expires > Date.now()) return privateJson({ answer: cached.answer }, 200);
+    answerCache.delete(cacheKey);
+    if (!apiKey) return privateJson({ error: "The AI assistant is not configured yet. Add GROQ_API_KEY to the server environment." }, 503);
+    const detailed = /detailed|in.depth|comprehensive/i.test(question);
     const providerMessages = [
       {
         role: "system",
         content: [
           "You are the workforce analytics assistant inside Operation System.",
-          "Answer clearly and briefly using only the authorized dashboard data provided below.",
+          detailed ? "Give the requested detail using only the provided data." : "Answer in 100–150 words at most, using only the provided data. Simple questions need only one sentence.",
           accountCode ? "This request is for one account only. Do not compare it with or answer about other accounts." : "",
           "The data is aggregated. Do not identify, infer, or invent individual employees or facts absent from it.",
           `Never provide or retrieve personal details about an employee, including names, IDs, contact information, or identity behind an aggregate. If asked, reply exactly: ${PERSONAL_DETAILS_REFUSAL}`,
@@ -171,40 +243,30 @@ export async function POST(request: Request) {
           "If a requested detail is absent, say it is not available in the current dashboard data.",
           "Use the reporting year and labels in the data. Do not present recorded exits as a calculated attrition rate.",
           "Return a user-facing answer in plain text or simple Markdown; never return an empty answer.",
-          `Authorized dashboard data: ${JSON.stringify(context)}`,
+          `Authorized dashboard data: ${JSON.stringify(focusedContext)}`,
         ].join("\n"),
       },
-      ...conversation.map(({ role, content }) => ({ role, content: content.trim() })),
+      ...recentConversation.map(({ role, content }) => ({ role, content: content.trim() })),
     ];
 
-    /** Calls OpenRouter’s free-model router with a timeout and the authorized conversation context. */
-    const requestCompletion = (maxTokens: number) => fetch("https://openrouter.ai/api/v1/chat/completions", {
+    /** Calls one Groq model with a bounded timeout and the authorized conversation context. */
+    const requestCompletion = (model: string) => fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        "X-Title": "Operation System",
-        ...(process.env.OPENROUTER_SITE_URL ? { "HTTP-Referer": process.env.OPENROUTER_SITE_URL } : {}),
       },
       body: JSON.stringify({
-        // Always select from OpenRouter's free-model router until a paid option is requested.
-        model: "openrouter/free",
+        model,
         messages: providerMessages,
-        max_tokens: maxTokens,
+        max_completion_tokens: detailed ? 2_400 : 1_600,
+        reasoning_effort: "low",
+        include_reasoning: false,
         temperature: 0.2,
       }),
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(15_000)]),
       cache: "no-store",
     });
-
-    let response = await requestCompletion(900);
-    if (!response.ok) {
-      const fallback = buildExitAnalysisFallback(context, conversation.at(-1)!.content);
-      if (fallback) return privateJson({ answer: fallback }, 200);
-      return privateJson({ error: response.status === 429
-        ? "The free AI model is busy right now. Please try again shortly."
-        : "The AI assistant could not answer right now. Please try again." }, response.status === 429 ? 429 : 502);
-    }
 
     /** Parses supported response fields and extracts a safe text answer plus diagnostics. */
     const parseAnswer = async (providerResponse: Response) => {
@@ -221,35 +283,79 @@ export async function POST(request: Request) {
       };
     };
 
-    let reply = await parseAnswer(response);
-    if (!reply.answer) {
-      // Let OpenRouter choose another free model if the first one returns no user-facing text.
-      response = await requestCompletion(1_200);
-      if (!response.ok) {
-        const fallback = buildExitAnalysisFallback(context, conversation.at(-1)!.content);
-        if (fallback) return privateJson({ answer: fallback }, 200);
-        return privateJson({ error: response.status === 429
-          ? "The free AI model is busy right now. Please try again shortly."
-          : "The AI assistant could not answer right now. Please try again." }, response.status === 429 ? 429 : 502);
+    let answer = "";
+    let quota: ReturnType<typeof readGroqQuota> | null = null;
+    let lastFailureStatus: number | null = null;
+    const eligibleModels = GROQ_CHAT_MODELS.filter((model) => (modelCooldowns.get(model) ?? 0) <= Date.now());
+    for (const model of eligibleModels.slice(0, 2)) {
+      if (request.signal.aborted) return privateJson({ error: "Request cancelled." }, 499);
+      try {
+        const response = await requestCompletion(model);
+        quota = readGroqQuota(response);
+        if (!response.ok) {
+          lastFailureStatus = response.status;
+          const retryAfter = response.headers.get("retry-after");
+          const retrySeconds = retryAfter === null ? NaN : Number(retryAfter);
+          const retryMs = Number.isFinite(retrySeconds) ? retrySeconds * 1000 : Date.parse(retryAfter ?? "") - Date.now();
+          modelCooldowns.set(model, Date.now() + (response.status === 429
+            ? Math.min(300_000, Math.max(60_000, Number.isFinite(retryMs) ? retryMs : 60_000))
+            : 30_000));
+          console.error("[dashboard-assistant] Groq model request failed", {
+            model,
+            status: response.status,
+            statusText: response.statusText,
+            elapsedMs: Date.now() - startedAt,
+            details: (await response.clone().text()).slice(0, 800),
+          });
+          continue;
+        }
+
+        const reply = await parseAnswer(response);
+        if (reply.answer && reply.finishReason !== "length") {
+          modelCooldowns.delete(model);
+          answer = reply.answer;
+          break;
+        }
+        modelCooldowns.set(model, Date.now() + 30_000);
+        console.warn("[dashboard-assistant] Groq model returned no usable answer; trying next model", {
+          requestedModel: model,
+          responseModel: reply.model,
+          requestId: reply.requestId,
+          finishReason: reply.finishReason,
+          elapsedMs: Date.now() - startedAt,
+        });
+      } catch (error) {
+        if (request.signal.aborted) return privateJson({ error: "Request cancelled." }, 499);
+        modelCooldowns.set(model, Date.now() + 30_000);
+        console.error("[dashboard-assistant] Groq model attempt failed; trying next model", {
+          model,
+          name: error instanceof Error ? error.name : "UnknownError",
+          message: error instanceof Error ? error.message : String(error),
+          elapsedMs: Date.now() - startedAt,
+        });
+        continue;
       }
-      reply = await parseAnswer(response);
     }
 
-    if (!reply.answer) {
-      const fallback = buildExitAnalysisFallback(context, conversation.at(-1)!.content);
-      if (fallback) return privateJson({ answer: fallback }, 200);
-      console.warn("[dashboard-assistant] OpenRouter returned no answer", {
-        requestId: reply.requestId,
-        model: reply.model,
-        finishReason: reply.finishReason,
-      });
-      return privateJson({ error: "The free model did not return an answer. Please try again." }, 502);
+    if (!answer) {
+      const isBusy = lastFailureStatus === 429 || eligibleModels.length === 0;
+      return privateJson({ error: isBusy
+        ? "The AI models are busy right now. Please try again shortly."
+        : "The AI models could not return an answer. Please try again." }, isBusy ? 429 : 502);
     }
 
-    return Response.json({ answer: reply.answer.slice(0, 8_000) }, {
+    // Store only completed answers; data changes naturally produce a different key.
+    if (answerCache.size >= 100) answerCache.delete(answerCache.keys().next().value!);
+    answerCache.set(cacheKey, { answer: answer.slice(0, 8_000), expires: Date.now() + 300_000 });
+    return Response.json({ answer: answer.slice(0, 8_000), quota }, {
       headers: { "Cache-Control": "private, no-store, max-age=0" },
     });
-  } catch {
+  } catch (error) {
+    console.error("[dashboard-assistant] Request crashed", {
+      elapsedMs: Date.now() - startedAt,
+      name: error instanceof Error ? error.name : "UnknownError",
+      message: error instanceof Error ? error.message : String(error),
+    });
     const fallback = assistantContext
       ? buildExitAnalysisFallback(assistantContext, conversation.at(-1)!.content)
       : null;

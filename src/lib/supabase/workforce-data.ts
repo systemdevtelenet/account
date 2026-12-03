@@ -114,11 +114,18 @@ function getSeparationAnalysis(
   reportingDate: Date,
   historyAvailable: boolean,
 ): SeparationAnalysisSummary {
-  const annualSeparationReasons = [...yearSeparations.reduce((counts, event) => {
+  const reasonCounts = yearSeparations.reduce((counts, event) => {
     const label = reasonLabel(event.reason);
     counts.set(label, (counts.get(label) ?? 0) + 1);
     return counts;
-  }, new Map<string, number>())]
+  }, new Map<string, number>([
+    ["Resigned", 0],
+    ["Awol", 0],
+    ["Terminated", 0],
+    ["Account Removed", 0],
+    ["Reprofiled", 0],
+  ]));
+  const annualSeparationReasons = [...reasonCounts]
     .map(([label, count]) => ({ label, count }))
     .sort((left, right) => right.count - left.count);
 
@@ -330,14 +337,25 @@ function getSummary(
   const yearStartDate = `${now.getUTCFullYear()}-01-01`;
   const reportingDay = now.toISOString().slice(0, 10);
   const yearToDateHireIds = new Set<number>();
+  const yearToDateHireCandidates = new Set<number>();
+  const employeesById = new Map(employees.map((employee) => [employee.id, employee]));
+  if (accountId !== null) {
+    for (const assignment of accountHireAssignments) {
+      if (assignment.account_id !== accountId) continue;
+      const employee = employeesById.get(assignment.employee_id);
+      if (!employee) continue;
+      const hireDate = employee.hire_date?.slice(0, 10);
+      if (!hireDate || hireDate < yearStartDate || hireDate > reportingDay) continue;
+      if ((!assignment.effective_from || hireDate >= assignment.effective_from.slice(0, 10)) &&
+          (!assignment.effective_to || hireDate <= assignment.effective_to.slice(0, 10))) {
+        yearToDateHireCandidates.add(employee.id);
+      }
+    }
+  }
   for (const employee of employees) {
     const hireDate = employee.hire_date?.slice(0, 10);
     if (!hireDate || hireDate < yearStartDate || hireDate > reportingDay) continue;
-    if (accountId === null || accountHireAssignments.some((assignment) =>
-      assignment.employee_id === employee.id && assignment.account_id === accountId &&
-      (!assignment.effective_from || hireDate >= assignment.effective_from.slice(0, 10)) &&
-      (!assignment.effective_to || hireDate <= assignment.effective_to.slice(0, 10)),
-    )) {
+    if (accountId === null || yearToDateHireCandidates.has(employee.id)) {
       yearToDateHireIds.add(employee.id);
     }
   }
@@ -355,7 +373,7 @@ function getSummary(
     }
   } else {
     for (const assignment of accountHireAssignments) {
-      const employee = employees.find(({ id }) => id === assignment.employee_id);
+      const employee = employeesById.get(assignment.employee_id);
       if (!employee?.hire_date) continue;
       const hiredAt = employee.hire_date.slice(0, 10);
       if (assignment.effective_from && hiredAt < assignment.effective_from.slice(0, 10)) continue;
@@ -505,21 +523,27 @@ export async function getDashboardWorkforce(period: WorkforcePeriod, chartAnchor
   const currentAssignments = activeAccountAssignments.filter((assignment) => isCurrentAssignment(assignment, now));
   const summary = getSummary(rows.employees, currentAssignments, rows.separations, rows.statusNames, null, period, reportingDate, activeAccountAssignments, chartAnchor, rows.offboardingHistoryAvailable);
   const accounts: WorkforceAccount[] = rows.accounts.map((account) => {
-    const accountEmployeeIds = scope?.accounts.find(({ accountCode }) =>
-      normalize(accountCode) === normalize(account.account_code),
-    )?.employeeIds;
-    const accountSeparations = accountEmployeeIds
-      ? rows.separations.filter((event) => event.employee_id !== null && accountEmployeeIds.includes(event.employee_id))
-      : rows.separations;
-    const accountSummary = getSummary(rows.employees, currentAssignments, accountSeparations, rows.statusNames, account.account_id, period, reportingDate, undefined, undefined, rows.offboardingHistoryAvailable);
+    const assignedEmployeeIds = new Set(currentAssignments
+      .filter((assignment) => assignment.account_id === account.account_id)
+      .map(({ employee_id }) => employee_id));
+    let totalEmployees = 0;
+    let activeEmployees = 0;
+    let employeesOnLeave = 0;
+    for (const employee of rows.employees) {
+      if (!assignedEmployeeIds.has(employee.id)) continue;
+      totalEmployees += 1;
+      const status = employee.status_id ? rows.statusNames.get(employee.status_id) : undefined;
+      if (isActiveStatus(status)) activeEmployees += 1;
+      if (isOnLeaveStatus(status)) employeesOnLeave += 1;
+    }
     return {
       accountId: account.account_id,
       accountCode: account.account_code,
       fullTitle: account.account_name || account.account_code,
       route: getAccountRoutes(account.account_code).overview,
-      totalEmployees: accountSummary.totalEmployees,
-      activeEmployees: accountSummary.activeEmployees,
-      employeesOnLeave: accountSummary.employeesOnLeave,
+      totalEmployees,
+      activeEmployees,
+      employeesOnLeave,
     };
   }).filter((account) => account.totalEmployees > 0);
 
@@ -581,7 +605,7 @@ export async function getAccountWorkforce(accountCode: string, period: Workforce
   const reportingDate = getReportingDate();
   const year = reportingDate.getUTCFullYear();
   const yearSeparations = accountSeparations.filter((event) =>
-    event.exit_scope === "company" && event.from_account_id === account.account_id &&
+    event.from_account_id === account.account_id &&
     event.separation_date?.slice(0, 4) === String(year) &&
     event.separation_date.slice(0, 10) <= reportingDate.toISOString().slice(0, 10),
   );
