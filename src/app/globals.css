@@ -1098,18 +1098,28 @@ html[data-theme="dark"] .portal-header button[aria-label^="Account menu"] {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ai-cyan) 20%, transparent), 0 8px 22px color-mix(in srgb, var(--color-ai-accent) 12%, transparent);
 }
 
-.dashboard-ai-form input {
+.dashboard-ai-form textarea {
   min-width: 0;
   min-height: 42px;
+  max-height: 144px;
   flex: 1;
+  resize: none;
+  overflow-y: auto;
   border: 0;
   outline: 0;
   background: transparent;
   color: var(--color-ink);
   font-size: 14px;
+  line-height: 21px;
+  padding-block: 10px;
+  scrollbar-width: none;
 }
 
-.dashboard-ai-form input::placeholder {
+.dashboard-ai-form textarea::-webkit-scrollbar {
+  display: none;
+}
+
+.dashboard-ai-form textarea::placeholder {
   color: color-mix(in srgb, var(--color-muted) 82%, transparent);
 }
 

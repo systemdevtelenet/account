@@ -1,21 +1,14 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, ChevronDown, Menu, Moon, Search, Sun } from "lucide-react";
+import { ChevronDown, Menu, Moon, Sun } from "lucide-react";
 import useCurrentRole from "../auth/useCurrentRole";
 import useDashboardTheme, {
   THEME_CHANGE_EVENT,
   THEME_STORAGE_KEY,
 } from "../dashboard/useDashboardTheme";
 import { clearClientDataCache } from "../workforce/useLiveWorkforceResource";
-import {
-  getAccountSearchSnapshot,
-  getServerAccountSearchSnapshot,
-  setAccountSearch,
-  subscribeToAccountSearch,
-} from "../../lib/account-search";
-import NotificationPanel from "../../components/NotificationPanel";
 import UserAvatar from "../../components/UserAvatar";
 
 type HeaderProps = {
@@ -24,7 +17,7 @@ type HeaderProps = {
   menuExpanded?: boolean;
 };
 
-/** Renders account-page header controls for navigation, search, theme, notifications, and the signed-in user. */
+/** Renders account-page header controls for navigation, search, theme, and the signed-in user. */
 export default function AccountHeader({
   initialDarkMode = false,
   onMenuClick,
@@ -33,15 +26,7 @@ export default function AccountHeader({
   const { roleLabel, displayName, email, avatarUrl, initials } = useCurrentRole();
   const router = useRouter();
   const darkMode = useDashboardTheme(initialDarkMode);
-  const accountSearch = useSyncExternalStore(
-    subscribeToAccountSearch,
-    getAccountSearchSnapshot,
-    getServerAccountSearchSnapshot,
-  );
   const [profileOpen, setProfileOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const searchInputRef = useRef<HTMLInputElement>(null);
 
   /** Signs out the current user and returns the browser to the login screen. */
   const handleSignOut = async () => {
@@ -49,17 +34,6 @@ export default function AccountHeader({
     clearClientDataCache();
     router.replace("/login");
     router.refresh();
-  };
-
-  /** Toggles search between its available UI states. */
-  const toggleSearch = () => {
-    const nextSearchState = !searchOpen;
-    setSearchOpen(nextSearchState);
-
-    if (nextSearchState) {
-      // Wait for the expanding search field to enter the layout before focusing it.
-      requestAnimationFrame(() => searchInputRef.current?.focus());
-    }
   };
 
   /** Toggles theme between its available UI states. */
@@ -94,47 +68,6 @@ export default function AccountHeader({
       </div>
 
       <div className="relative flex items-center gap-1.5 sm:gap-2.5">
-        <div
-          className={`flex h-9 items-center overflow-hidden rounded-full border border-white/30 bg-[var(--color-brand-soft-33)] text-[var(--color-ink-on-brand)] transition-[background-color,border-color] duration-200 focus-within:border-white/70 focus-within:bg-[var(--color-brand-soft-61)] sm:h-10 ${
-            searchOpen
-              ? "absolute right-0 z-[60] w-[min(210px,calc(100vw-28px))] bg-[var(--color-accent)] sm:static sm:w-[210px] sm:bg-[var(--color-brand-soft-61)]"
-              : "w-9 sm:w-10"
-          }`}
-        >
-          <button
-            type="button"
-            className="grid h-11 w-11 shrink-0 place-items-center bg-transparent text-inherit"
-            aria-label={searchOpen ? "Close search" : "Open search"}
-            aria-expanded={searchOpen}
-            onClick={toggleSearch}
-          >
-            <Search aria-hidden="true" size={18} />
-          </button>
-          <input
-            ref={searchInputRef}
-            className={`w-[150px] min-w-[150px] translate-x-2 bg-transparent text-xs text-white outline-none transition-[opacity,transform] duration-200 placeholder:text-[var(--color-placeholder-on-brand)] ${
-              searchOpen ? "translate-x-0 opacity-100" : "opacity-0"
-            }`}
-            aria-label="Search accounts"
-            placeholder="Search accounts"
-            tabIndex={searchOpen ? 0 : -1}
-            value={accountSearch}
-            onChange={(event) => setAccountSearch(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                router.push("/dashboard");
-              } else if (event.key === "Escape") {
-                setAccountSearch("");
-                setSearchOpen(false);
-              }
-            }}
-            onBlur={(event) => {
-              if (!event.currentTarget.value) setSearchOpen(false);
-            }}
-          />
-        </div>
-
         <button
           type="button"
           aria-pressed={darkMode}
@@ -148,23 +81,6 @@ export default function AccountHeader({
             <Moon aria-hidden="true" size={24} />
           )}
         </button>
-
-        <div className="relative">
-          <button
-            type="button"
-            className="relative grid h-10 w-10 place-items-center rounded-full bg-[var(--color-brand-soft-20)] transition-colors hover:bg-white/15"
-            aria-label="Notifications"
-            aria-expanded={notificationsOpen}
-            aria-controls="portal-notifications"
-            onClick={() => setNotificationsOpen(!notificationsOpen)}
-          >
-            <Bell aria-hidden="true" size={24} />
-          </button>
-
-          {notificationsOpen && (
-            <NotificationPanel darkMode={darkMode} />
-          )}
-        </div>
 
         <button
           type="button"
