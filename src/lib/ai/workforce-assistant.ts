@@ -99,6 +99,8 @@ export async function getWorkforceAssistantContext(
       quarterlyExits: data.quarterlyExits,
       annualExitScopeCounts: data.annualExitScopeCounts,
       annualCompanyExitsByAccount: data.annualCompanyExitsByAccount.slice(0, 30),
+      annualAccountMovementCount: data.annualAccountMovementCount,
+      annualAccountMovementReasons: data.annualAccountMovementReasons.slice(0, 20),
       accounts: data.accounts.map(({ accountCode, fullTitle, totalEmployees, activeEmployees, employeesOnLeave }) => ({
         accountCode,
         accountName: fullTitle,

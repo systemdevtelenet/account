@@ -183,6 +183,10 @@ export default function TrafficLightsPage({ accountCode }: { accountCode: string
   const [bulkDate, setBulkDate] = useState("");
   const [bulkValue, setBulkValue] = useState<TrafficLightValue>("Okay");
   const fridays = useMemo(() => getFridays(month), [month]);
+  const today = getManilaDate();
+  const currentWeekEnd = getManilaWeekEnd(today);
+  const isFutureWeek = (date: string) => date > today && date > currentWeekEnd;
+  const latestEditableFriday = [...fridays].reverse().find((date) => !isFutureWeek(date));
   const entriesByKey = useMemo(() => {
     const entries = new Map<string, TrafficLightEntry>();
     for (const entry of data?.entries ?? []) entries.set(entryKey(entry.employee_id, entry.assessment_date), entry);
@@ -192,13 +196,13 @@ export default function TrafficLightsPage({ accountCode }: { accountCode: string
   const latestStatuses = useMemo(() => {
     const statuses = new Map<number, TrafficLightValue>();
     for (const employee of data?.employees ?? []) {
-      const latestEntry = [...fridays].reverse()
-        .map((date) => entriesByKey.get(entryKey(employee.id, date)))
-        .find((entry) => entry !== undefined);
+      const latestEntry = latestEditableFriday
+        ? entriesByKey.get(entryKey(employee.id, latestEditableFriday))
+        : undefined;
       statuses.set(employee.id, latestEntry?.value ?? "None");
     }
     return statuses;
-  }, [data, entriesByKey, fridays]);
+  }, [data, entriesByKey, latestEditableFriday]);
   const statusCounts = useMemo(() => {
     const counts = new Map<TrafficLightValue, number>(STATUS_OPTIONS.map((status) => [status, 0]));
     for (const status of latestStatuses.values()) counts.set(status, (counts.get(status) ?? 0) + 1);
@@ -229,9 +233,6 @@ export default function TrafficLightsPage({ accountCode }: { accountCode: string
     : visibleEmployees.slice((safeCurrentPage - 1) * pageLimit, safeCurrentPage * pageLimit);
   const firstVisibleEmployee = visibleEmployees.length === 0 ? 0 : (safeCurrentPage - 1) * pageLimit + 1;
   const lastVisibleEmployee = Math.min(safeCurrentPage * pageLimit, visibleEmployees.length);
-  const today = getManilaDate();
-  const currentWeekEnd = getManilaWeekEnd(today);
-  const isFutureWeek = (date: string) => date > today && date > currentWeekEnd;
   const effectiveBulkDate = fridays.includes(bulkDate) && !isFutureWeek(bulkDate)
     ? bulkDate
     : fridays.find((date) => !isFutureWeek(date)) ?? "";

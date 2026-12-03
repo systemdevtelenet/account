@@ -6,8 +6,8 @@ create table if not exists operation_system.account_traffic_light_entries (
   account_id bigint not null references public.accounts(account_id) on delete cascade,
   employee_id bigint not null references public.employees(id) on delete cascade,
   assessment_date date not null check (extract(dow from assessment_date) = 5),
-  value text not null default 'None'
-    check (value in ('None', 'Okay', 'Shaky', 'Terminated', 'Resigned', 'Account Removed')),
+  value text not null
+    check (value in ('Okay', 'Shaky', 'Terminated', 'Resigned', 'Account Removed')),
   remarks text not null default '' check (char_length(remarks) <= 2000),
   updated_by_employee_id bigint not null references public.employees(id),
   created_at timestamptz not null default now(),
@@ -58,6 +58,19 @@ security invoker
 set search_path = ''
 as $$
 begin
+  if coalesce(nullif(btrim(p_value), ''), 'None') = 'None' then
+    delete from operation_system.account_traffic_light_entries as current_entry
+     where current_entry.account_id = p_account_id
+       and current_entry.employee_id = p_employee_id
+       and current_entry.assessment_date = p_assessment_date;
+    employee_id := p_employee_id;
+    assessment_date := p_assessment_date;
+    value := 'None';
+    remarks := '';
+    return next;
+    return;
+  end if;
+
   insert into operation_system.account_traffic_light_entries as current_entry
     (account_id, employee_id, assessment_date, value, remarks, updated_by_employee_id)
   values
@@ -89,6 +102,15 @@ as $$
 declare
   updated_count integer;
 begin
+  if coalesce(nullif(btrim(p_value), ''), 'None') = 'None' then
+    delete from operation_system.account_traffic_light_entries as current_entry
+     where current_entry.account_id = p_account_id
+       and current_entry.assessment_date = p_assessment_date
+       and current_entry.employee_id = any(p_employee_ids);
+    get diagnostics updated_count = row_count;
+    return updated_count;
+  end if;
+
   insert into operation_system.account_traffic_light_entries
     (account_id, employee_id, assessment_date, value, updated_by_employee_id)
   select p_account_id, employee_id, p_assessment_date, p_value, p_updated_by_employee_id
