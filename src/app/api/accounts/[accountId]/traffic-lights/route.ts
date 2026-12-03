@@ -126,6 +126,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ acco
         }
         const entry = candidate as Record<string, unknown>;
         const entryDate = entry.assessment_date;
+        const entryValue = entry.value === null || (typeof entry.value === "string" && entry.value.trim() === "")
+          ? "None"
+          : entry.value;
         const parsedEntryDate = typeof entryDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(entryDate)
           ? new Date(`${entryDate}T00:00:00.000Z`)
           : null;
@@ -135,7 +138,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ acco
         const key = `${entry.employee_id}:${entryDate}`;
         if (!Number.isSafeInteger(entry.employee_id) || !visibleEmployees.has(entry.employee_id as number) ||
             !parsedEntryDate || Number.isNaN(parsedEntryDate.getTime()) || parsedEntryDate.toISOString().slice(0, 10) !== entryDate ||
-            parsedEntryDate.getUTCDay() !== 5 || !VALID_VALUES.includes(entry.value as TrafficLightValue) ||
+            parsedEntryDate.getUTCDay() !== 5 || !VALID_VALUES.includes(entryValue as TrafficLightValue) ||
             typeof entry.remarks !== "string" || entry.remarks.length > 2000 || uniqueKeys.has(key)) {
           return Response.json({ error: "Choose unique assigned employees, valid Friday dates, statuses, and remarks." }, { status: 400 });
         }
@@ -143,7 +146,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ acco
         normalizedEntries.push({
           employeeId: entry.employee_id as number,
           assessmentDate: entryDate as string,
-          value: entry.value as TrafficLightValue,
+          value: entryValue as TrafficLightValue,
           remarks: (entry.remarks as string).trim(),
         });
       }
@@ -177,7 +180,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ acco
     const employeeId = input.employeeId;
     const bulkEmployeeIds = input.employeeIds;
     const assessmentDate = input.assessmentDate;
-    const value = input.value;
+    const value = input.value === null || (typeof input.value === "string" && input.value.trim() === "")
+      ? "None"
+      : input.value;
     const remarks = input.remarks;
     const parsedDate = typeof assessmentDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(assessmentDate)
       ? new Date(`${assessmentDate}T00:00:00.000Z`)

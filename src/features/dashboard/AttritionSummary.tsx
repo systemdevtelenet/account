@@ -29,10 +29,18 @@ export default function AttritionSummary({
   const secondaryDriver = ranked[1];
   const exitScopeCounts = data?.annualExitScopeCounts;
   const companyExitsByAccount = data?.annualCompanyExitsByAccount;
+  const movementReasons = data?.annualAccountMovementReasons;
+  const movementTotal = data?.annualAccountMovementCount ?? movementReasons?.reduce((sum, reason) => sum + reason.count, 0) ?? 0;
+  const rankedMovements = (movementReasons ?? []).map((reason, index) => ({
+    ...reason,
+    color: COLORS[(index + 1) % COLORS.length],
+  }));
   const exitScopeChartData = exitScopeCounts ? [
     { scope: "Company", exits: exitScopeCounts.company },
     { scope: "Account", exits: exitScopeCounts.account },
-    { scope: "Unclassified", exits: exitScopeCounts.other },
+    { scope: "LOB", exits: exitScopeCounts.lob },
+    { scope: "Internal", exits: exitScopeCounts.internal },
+    { scope: "Unclassified", exits: exitScopeCounts.unclassified },
   ] : [];
 
   return (
@@ -78,22 +86,22 @@ export default function AttritionSummary({
       {exitScopeCounts && companyExitsByAccount && (
         <section className={panel} aria-labelledby="attrition-scope-heading">
           <div>
-            <h3 id="attrition-scope-heading" className="text-sm font-bold">Company and account attrition</h3>
+            <h3 id="attrition-scope-heading" className="text-sm font-bold">Company exits and workforce movements</h3>
             <p className="dashboard-analytics-muted mt-1 text-xs">
-              Compare company exits with exits recorded at account level.
+              Compare company exits with account, LOB, and internal movements. Each scope is counted separately.
             </p>
           </div>
           <div className="mt-5 grid gap-6 lg:grid-cols-2">
             <div>
-              <h4 className="text-xs font-semibold">Exit scope this year</h4>
-              <div className="mt-3 h-[220px] w-full">
+              <h4 className="text-xs font-semibold">Event scope this year</h4>
+              <div className="mt-3 h-[260px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={exitScopeChartData} layout="vertical" margin={{ top: 4, right: 18, bottom: 4, left: 8 }}>
                     <CartesianGrid horizontal={false} stroke="var(--color-rule)" strokeDasharray="3 3" />
                     <XAxis type="number" allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "var(--color-muted)", fontSize: 11 }} />
                     <YAxis type="category" dataKey="scope" width={112} axisLine={false} tickLine={false} tick={{ fill: "var(--color-muted)", fontSize: 11 }} />
-                    <Tooltip cursor={{ fill: "var(--color-paper-2)" }} contentStyle={{ backgroundColor: "var(--color-paper)", border: "1px solid var(--color-rule)", borderRadius: 10, color: "var(--color-ink)" }} formatter={(value) => [Number(value).toLocaleString(), "Exits"]} />
-                    <Bar dataKey="exits" fill="var(--color-chart-primary)" radius={[0, 5, 5, 0]} maxBarSize={28} />
+                    <Tooltip cursor={{ fill: "var(--color-paper-2)" }} contentStyle={{ backgroundColor: "var(--color-paper)", border: "1px solid var(--color-rule)", borderRadius: 10, color: "var(--color-ink)" }} formatter={(value) => [Number(value).toLocaleString(), "Events"]} />
+                    <Bar dataKey="exits" fill="var(--color-chart-primary)" radius={[0, 5, 5, 0]} maxBarSize={24} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -142,8 +150,8 @@ export default function AttritionSummary({
 
       <div className="grid items-stretch gap-4 lg:grid-cols-2">
         <section className={panel} aria-labelledby="separation-share-heading">
-          <h3 id="separation-share-heading" className="text-sm font-bold">Separation Reasons This Year</h3>
-          <p className="dashboard-analytics-muted mt-1 text-xs">Distribution of separation reasons for the selected year.</p>
+          <h3 id="separation-share-heading" className="text-sm font-bold">Company Exit Reasons This Year</h3>
+          <p className="dashboard-analytics-muted mt-1 text-xs">Reasons for company-wide exits. Account and internal movements are shown separately below.</p>
           {ranked.length ? (
             <div className="mt-4 grid min-h-[250px] items-center gap-2 sm:grid-cols-[minmax(180px,1fr)_minmax(0,1.25fr)]">
               <div className="relative mx-auto h-[230px] w-full max-w-[300px]">
@@ -174,8 +182,8 @@ export default function AttritionSummary({
         </section>
 
         <section className={panel} aria-labelledby="ranked-separation-heading">
-          <h3 id="ranked-separation-heading" className="text-sm font-bold">Ranked Separation Categories</h3>
-          <p className="dashboard-analytics-muted mt-1 text-xs">Top reasons for employee separations this year.</p>
+          <h3 id="ranked-separation-heading" className="text-sm font-bold">Ranked Company Exit Reasons</h3>
+          <p className="dashboard-analytics-muted mt-1 text-xs">Top reasons for company-wide exits this year.</p>
           {ranked.length ? <ol className="mt-4 space-y-3">
             {ranked.map((reason, index) => (
               <li key={reason.label} className="grid grid-cols-[30px_minmax(0,1fr)_36px] items-center gap-2 text-[11px]">
@@ -190,6 +198,41 @@ export default function AttritionSummary({
           </ol> : <p className="dashboard-analytics-muted grid min-h-[250px] place-items-center text-sm">{loading ? "Loading separation history…" : "No separation categories recorded this year."}</p>}
         </section>
       </div>
+
+      {movementReasons !== undefined && (
+        <section className={panel} aria-labelledby="account-movement-reasons-heading">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 id="account-movement-reasons-heading" className="text-sm font-bold">Account, LOB &amp; Internal Movements</h3>
+              <p className="dashboard-analytics-muted mt-1 text-xs">
+                Reasons for account or LOB departures and internal changes. These events do not add to company attrition.
+              </p>
+            </div>
+            <span className="rounded-full border border-[var(--color-rule)] bg-[var(--color-paper-2)] px-3 py-1 text-xs font-semibold tabular-nums">
+              {data?.annualAccountMovementCount?.toLocaleString() ?? movementTotal.toLocaleString()} movements
+            </span>
+          </div>
+          {rankedMovements.length ? (
+            <div className="mt-4 h-[min(320px,60vh)] min-h-[190px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={rankedMovements} layout="vertical" margin={{ top: 6, right: 28, bottom: 6, left: 8 }}>
+                  <CartesianGrid horizontal={false} stroke="var(--color-rule)" strokeDasharray="3 3" />
+                  <XAxis type="number" allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "var(--color-muted)", fontSize: 11 }} />
+                  <YAxis type="category" dataKey="label" width={150} axisLine={false} tickLine={false} tick={{ fill: "var(--color-muted)", fontSize: 11 }} />
+                  <Tooltip cursor={{ fill: "var(--color-paper-2)" }} contentStyle={{ backgroundColor: "var(--color-paper)", border: "1px solid var(--color-rule)", borderRadius: 10, color: "var(--color-ink)" }} formatter={(value) => [Number(value).toLocaleString(), "Movements"]} />
+                  <Bar dataKey="count" radius={[0, 5, 5, 0]} maxBarSize={30}>
+                    {rankedMovements.map((reason) => <Cell key={reason.label} fill={reason.color} />)}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <p className="dashboard-analytics-muted grid min-h-[190px] place-items-center text-sm">
+              {loading ? "Loading account and internal movement history…" : "No account, LOB, or internal movements recorded this year."}
+            </p>
+          )}
+        </section>
+      )}
     </div>
   );
 }

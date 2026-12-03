@@ -57,6 +57,8 @@ export default function useDashboardAccounts(period: string, anchor: string): Da
       annualSeparationReasons: data.annualSeparationReasons,
       annualExitScopeCounts: data.annualExitScopeCounts,
       annualCompanyExitsByAccount: data.annualCompanyExitsByAccount,
+      annualAccountMovementCount: data.annualAccountMovementCount,
+      annualAccountMovementReasons: data.annualAccountMovementReasons,
     } : null,
     loading,
     error,

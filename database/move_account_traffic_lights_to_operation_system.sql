@@ -5,6 +5,13 @@ revoke all on table operation_system.account_traffic_light_entries from public, 
 grant usage on schema operation_system to service_role;
 grant select, insert, update, delete on table operation_system.account_traffic_light_entries to service_role;
 
+delete from operation_system.account_traffic_light_entries where value = 'None';
+alter table operation_system.account_traffic_light_entries alter column value drop default;
+alter table operation_system.account_traffic_light_entries drop constraint if exists account_traffic_light_entries_value_check;
+alter table operation_system.account_traffic_light_entries
+  add constraint account_traffic_light_entries_value_check
+  check (value in ('Okay', 'Shaky', 'Terminated', 'Resigned', 'Account Removed'));
+
 create or replace function public.get_account_traffic_light_entries(
   p_account_id bigint,
   p_month_start date,
@@ -40,6 +47,19 @@ security invoker
 set search_path = ''
 as $$
 begin
+  if coalesce(nullif(btrim(p_value), ''), 'None') = 'None' then
+    delete from operation_system.account_traffic_light_entries as current_entry
+     where current_entry.account_id = p_account_id
+       and current_entry.employee_id = p_employee_id
+       and current_entry.assessment_date = p_assessment_date;
+    employee_id := p_employee_id;
+    assessment_date := p_assessment_date;
+    value := 'None';
+    remarks := '';
+    return next;
+    return;
+  end if;
+
   insert into operation_system.account_traffic_light_entries as current_entry
     (account_id, employee_id, assessment_date, value, remarks, updated_by_employee_id)
   values
@@ -71,6 +91,15 @@ as $$
 declare
   updated_count integer;
 begin
+  if coalesce(nullif(btrim(p_value), ''), 'None') = 'None' then
+    delete from operation_system.account_traffic_light_entries as current_entry
+     where current_entry.account_id = p_account_id
+       and current_entry.assessment_date = p_assessment_date
+       and current_entry.employee_id = any(p_employee_ids);
+    get diagnostics updated_count = row_count;
+    return updated_count;
+  end if;
+
   insert into operation_system.account_traffic_light_entries
     (account_id, employee_id, assessment_date, value, updated_by_employee_id)
   select p_account_id, employee_id, p_assessment_date, p_value, p_updated_by_employee_id

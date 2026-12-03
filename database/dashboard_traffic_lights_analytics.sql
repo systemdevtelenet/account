@@ -87,15 +87,20 @@ weekly_counts as (
     count(entry.employee_id) filter (where entry.value = 'Account Removed')::integer as account_removed,
     count(entry.employee_id) filter (where entry.value = 'Terminated')::integer as terminated,
     count(entry.employee_id) filter (where entry.value = 'Resigned')::integer as resigned,
-    count(entry.employee_id) filter (where entry.value = 'None')::integer as none
+    count(roster.employee_id) filter (where entry.employee_id is null or entry.value = 'None')::integer as none
   from week_dates
   left join lateral (
-    select traffic_entry.employee_id, traffic_entry.value
-    from operation_system.account_traffic_light_entries as traffic_entry
-    join account_scope as scoped on scoped.account_id = traffic_entry.account_id
-    where traffic_entry.assessment_date = week_dates.friday
-      and (scoped.employee_ids is null or traffic_entry.employee_id = any(scoped.employee_ids))
-  ) as entry on true
+    select distinct scoped.account_id, assignment.employee_id
+    from public.employee_assignments as assignment
+    join account_scope as scoped on scoped.account_id = assignment.account_id
+    where (assignment.effective_from is null or assignment.effective_from <= week_dates.friday)
+      and (assignment.effective_to is null or assignment.effective_to >= week_dates.friday)
+      and (scoped.employee_ids is null or assignment.employee_id = any(scoped.employee_ids))
+  ) as roster on true
+  left join operation_system.account_traffic_light_entries as entry
+    on entry.account_id = roster.account_id
+   and entry.employee_id = roster.employee_id
+   and entry.assessment_date = week_dates.friday
   group by week_dates.friday
 )
 select jsonb_build_object(

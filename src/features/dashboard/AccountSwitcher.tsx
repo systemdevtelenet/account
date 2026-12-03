@@ -102,7 +102,7 @@ export default function AccountSwitcher({ accounts, loading, error, searchTerm =
                     <span className="relative z-10 flex w-full items-center justify-between gap-3">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[15px] font-semibold tracking-[-0.01em] sm:text-base">{account.fullTitle}</span>
-                        <span className="dashboard-analytics-muted mt-0.5 block text-[10px]">Click to open</span>
+                        <span className="mt-1 block text-xs font-medium text-[var(--color-accent)] sm:text-[13px]">Click to open</span>
                       </span>
                       <span className="dashboard-account-arrow-wrap grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors">
                         <ArrowRight aria-hidden="true" className="dashboard-account-arrow transition-transform group-hover:translate-x-0.5" size={16} />

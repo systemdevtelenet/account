@@ -35,8 +35,10 @@ export type SeparationAnalysisSummary = {
 };
 
 export type DashboardAttritionBreakdown = {
-  annualExitScopeCounts: { company: number; account: number; lob: number; other: number };
+  annualExitScopeCounts: { company: number; account: number; lob: number; internal: number; unclassified: number };
   annualCompanyExitsByAccount: Array<{ accountId: number | null; accountName: string; count: number }>;
+  annualAccountMovementCount: number;
+  annualAccountMovementReasons: Array<{ label: string; count: number }>;
 };
 
 export type DashboardWorkforceSummary = WorkforceSummary & SeparationAnalysisSummary & DashboardAttritionBreakdown;
@@ -557,8 +559,19 @@ export async function getDashboardWorkforce(period: WorkforcePeriod, chartAnchor
     company: yearExitEvents.filter((event) => event.exit_scope === "company").length,
     account: yearExitEvents.filter((event) => event.exit_scope === "account").length,
     lob: yearExitEvents.filter((event) => event.exit_scope === "lob").length,
-    other: yearExitEvents.filter((event) => !["company", "account", "lob"].includes(event.exit_scope)).length,
+    internal: yearExitEvents.filter((event) => event.exit_scope === "none").length,
+    unclassified: yearExitEvents.filter((event) => event.exit_scope === "unknown").length,
   };
+  const accountMovementEvents = yearExitEvents.filter((event) =>
+    ["account", "lob", "none"].includes(event.exit_scope),
+  );
+  const annualAccountMovementReasons = [...accountMovementEvents.reduce((counts, event) => {
+    const label = reasonLabel(event.reason);
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+    return counts;
+  }, new Map<string, number>())]
+    .map(([label, count]) => ({ label, count }))
+    .sort((left, right) => right.count - left.count || left.label.localeCompare(right.label));
   const companyExitCountsByAccount = new Map<number | null, number>();
   for (const event of yearSeparations) {
     companyExitCountsByAccount.set(event.from_account_id, (companyExitCountsByAccount.get(event.from_account_id) ?? 0) + 1);
@@ -583,6 +596,8 @@ export async function getDashboardWorkforce(period: WorkforcePeriod, chartAnchor
     ...separationAnalysis,
     annualExitScopeCounts,
     annualCompanyExitsByAccount,
+    annualAccountMovementCount: accountMovementEvents.length,
+    annualAccountMovementReasons,
     accounts,
   };
 }
