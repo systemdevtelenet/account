@@ -20,7 +20,7 @@ function getAccentInk() {
   probe.remove();
 
   const channels = color.match(/[\d.]+/g)?.slice(0, 3).map(Number);
-  if (!channels || channels.length !== 3) return "var(--color-accent-ink)";
+  if (!channels || channels.length !== 3) return "#ffffff";
 
   const [red, green, blue] = channels.map((channel) => {
     const normalized = channel / 255;
@@ -30,7 +30,7 @@ function getAccentInk() {
   });
   const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 
-  return luminance > 0.18 ? "var(--color-ink-deep)" : "var(--color-accent-ink)";
+  return luminance > 0.18 ? "#0E1117" : "#ffffff";
 }
 
 /** Applies account appearance preferences and synchronizes saved accent changes across tabs. */
@@ -57,8 +57,13 @@ export default function AccountAccentProvider({
       }
 
       const accent = parseAccountSettings(rawSettings).appearance.accentColor;
-      root.style.setProperty("--color-accent", accent);
-      root.style.setProperty("--color-accent-ink", getAccentInk());
+      if (accent === "#2F6798") {
+        root.style.removeProperty("--color-accent");
+        root.style.removeProperty("--color-accent-ink");
+      } else {
+        root.style.setProperty("--color-accent", accent);
+        root.style.setProperty("--color-accent-ink", getAccentInk());
+      }
     };
 
     /** Applies a saved account accent when another tab changes the shared preference. */

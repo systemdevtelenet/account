@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   title: "Operation System",
   description: "Operation System workforce and account dashboard",
   icons: {
-    icon: "/ctnp-logo.png",
+    icon: "/favicon-32x32.png",
   },
 };
 

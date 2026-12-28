@@ -13,8 +13,8 @@ export default function NotificationPanel({ darkMode }: { darkMode: boolean }) {
   // Keep the panel in sync with notification updates while retaining the last response on refresh errors.
   const { data, loading, error } = useLiveWorkforceResource<NotificationData>("/api/notifications");
   // Use theme-aware colors for borders and secondary text.
-  const borderClass = darkMode ? "border-[#2b3e61]" : "border-[#edf1f7]";
-  const mutedClass = darkMode ? "text-[#aabbd5]" : "text-[#657796]";
+  const borderClass = darkMode ? "border-[var(--color-rule-dark)]" : "border-[#edf1f7]";
+  const mutedClass = darkMode ? "text-[var(--color-muted-dark)]" : "text-[#657796]";
 
 
   return (
@@ -23,12 +23,12 @@ export default function NotificationPanel({ darkMode }: { darkMode: boolean }) {
       role="dialog"
       aria-label="Notifications"
       aria-busy={loading}
-      className={`account-menu absolute top-[46px] right-0 z-50 w-[min(330px,calc(100vw-32px))] rounded-[14px] p-4 shadow-[0_16px_35px_#09276132] sm:right-[-55px] ${darkMode ? "bg-[#172746] text-[#edf4ff]" : "bg-white text-[#142044]"}`}
+      className={`account-menu absolute top-[46px] right-0 z-50 w-[min(330px,calc(100vw-32px))] rounded-[14px] p-4 shadow-[0_16px_35px_#09276132] sm:right-[-55px] ${darkMode ? "bg-[var(--color-panel-dark)] text-[var(--color-ink-dark)]" : "bg-white text-[#142044]"}`}
     >
       <div className={`flex items-center justify-between border-b pb-3 font-bold ${borderClass}`}>
         <span>Notifications</span>
         {/* Show the unread total only after notification data is available. */}
-        {data && <span className="rounded-[10px] bg-[#e8f0f6] px-2 py-1 text-[11px] text-[#2F6798]">{data.unreadCount} unread</span>}
+        {data && <span className="rounded-[10px] bg-[var(--color-status-well)] px-2 py-1 text-[11px] text-[var(--color-accent)]">{data.unreadCount} unread</span>}
       </div>
       {error && !data && <p role="alert" className={`py-4 text-xs ${mutedClass}`}>Notifications could not be loaded.</p>}
       {loading && !data && <p role="status" className={`py-4 text-xs ${mutedClass}`}>Loading notifications…</p>}

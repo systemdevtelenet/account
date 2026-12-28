@@ -186,28 +186,28 @@ export default function TrafficLightsPage({ accountCode }: { accountCode: string
   const today = getManilaDate();
   const currentWeekEnd = getManilaWeekEnd(today);
   const isFutureWeek = (date: string) => date > today && date > currentWeekEnd;
-  const latestEditableFriday = [...fridays].reverse().find((date) => !isFutureWeek(date));
   const entriesByKey = useMemo(() => {
     const entries = new Map<string, TrafficLightEntry>();
     for (const entry of data?.entries ?? []) entries.set(entryKey(entry.employee_id, entry.assessment_date), entry);
     for (const entry of draftEntries) entries.set(entryKey(entry.employee_id, entry.assessment_date), entry);
     return entries;
   }, [data, draftEntries]);
-  const latestStatuses = useMemo(() => {
-    const statuses = new Map<number, TrafficLightValue>();
+  const monthlyStatuses = useMemo(() => {
+    const statuses = new Map<number, TrafficLightValue[]>();
+    const editableFridays = fridays.filter((date) => date <= currentWeekEnd);
     for (const employee of data?.employees ?? []) {
-      const latestEntry = latestEditableFriday
-        ? entriesByKey.get(entryKey(employee.id, latestEditableFriday))
-        : undefined;
-      statuses.set(employee.id, latestEntry?.value ?? "None");
+      statuses.set(employee.id, editableFridays.map((date) =>
+        entriesByKey.get(entryKey(employee.id, date))?.value ?? "None"));
     }
     return statuses;
-  }, [data, entriesByKey, latestEditableFriday]);
+  }, [data, entriesByKey, fridays, currentWeekEnd]);
   const statusCounts = useMemo(() => {
     const counts = new Map<TrafficLightValue, number>(STATUS_OPTIONS.map((status) => [status, 0]));
-    for (const status of latestStatuses.values()) counts.set(status, (counts.get(status) ?? 0) + 1);
+    for (const employeeStatuses of monthlyStatuses.values()) {
+      for (const status of employeeStatuses) counts.set(status, (counts.get(status) ?? 0) + 1);
+    }
     return counts;
-  }, [latestStatuses]);
+  }, [monthlyStatuses]);
   const positionOptions = useMemo(() => {
     const positions = new Map<string, string>();
     for (const employee of data?.employees ?? []) {
@@ -220,11 +220,11 @@ export default function TrafficLightsPage({ accountCode }: { accountCode: string
   const visibleEmployees = useMemo(() => (data?.employees ?? []).filter((employee) => {
     const query = searchQuery.trim().toLowerCase();
     const matchesQuery = !query || `${employee.employeeName} ${employee.employeeCode} ${employee.position}`.toLowerCase().includes(query);
-    const matchesStatus = statusFilter === "All" || latestStatuses.get(employee.id) === statusFilter;
+    const matchesStatus = statusFilter === "All" || monthlyStatuses.get(employee.id)?.includes(statusFilter);
     const employeePosition = employee.position.trim() || "Unassigned";
     const matchesPosition = positionFilter === "All" || employeePosition.toLocaleLowerCase() === positionFilter.toLocaleLowerCase();
     return matchesQuery && matchesStatus && matchesPosition;
-  }), [data, latestStatuses, positionFilter, searchQuery, statusFilter]);
+  }), [data, monthlyStatuses, positionFilter, searchQuery, statusFilter]);
   const pageLimit = pageSize === "all" ? visibleEmployees.length : Number(pageSize);
   const pageCount = Math.max(1, Math.ceil(visibleEmployees.length / Math.max(pageLimit, 1)));
   const safeCurrentPage = Math.min(currentPage, pageCount);
@@ -441,7 +441,7 @@ export default function TrafficLightsPage({ accountCode }: { accountCode: string
               </div>
             </div>
 
-            <div className="traffic-summary-grid" aria-label="Employee status summary">
+            <div className="traffic-summary-grid" aria-label="Monthly employee status totals">
               <article className="traffic-summary-card traffic-total-card">
                 <UsersRound aria-hidden="true" className="traffic-total-icon" size={22} />
                 <div className="traffic-summary-copy"><strong>{data?.employees.length ?? "—"}</strong><span>Employees</span></div>
@@ -455,13 +455,15 @@ export default function TrafficLightsPage({ accountCode }: { accountCode: string
               ))}
             </div>
 
+            <p className="traffic-lights-muted text-xs">Monthly totals count each employee’s weekly statuses. Future weeks are excluded.</p>
+
             <div className="traffic-toolbar">
               <label className="traffic-search">
                 <Search aria-hidden="true" size={16} />
                 <input value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); setCurrentPage(1); }} placeholder="Search employee (name, ID, position)…" aria-label="Search employees by name, ID, or position" />
               </label>
               <div className="traffic-status-filter-control">
-                <button type="button" className="traffic-filter-trigger" aria-label="Filter employees by latest status" aria-haspopup="listbox" aria-expanded={filterMenu?.kind === "status"} onClick={(event) => openFilterMenu(event, "status")}>
+                <button type="button" className="traffic-filter-trigger" aria-label="Filter employees by status this month" aria-haspopup="listbox" aria-expanded={filterMenu?.kind === "status"} onClick={(event) => openFilterMenu(event, "status")}>
                   <Filter aria-hidden="true" size={14} />
                   <span>{statusFilter === "All" ? "Status" : statusFilter}</span>
                   <ChevronDown aria-hidden="true" size={14} />

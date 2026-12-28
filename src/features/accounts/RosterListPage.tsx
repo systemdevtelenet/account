@@ -241,7 +241,7 @@ export default function RosterListPage() {
           </div>
         </section>
 
-        <div className="account-content space-y-5 px-4 pt-3 pb-24 sm:px-7 lg:pb-8">
+        <div className="account-content roster-content space-y-5 px-4 pt-3 sm:px-7">
           {rosterLoading && !rosterData && <p role="status" className="text-sm text-[var(--color-muted-2)]">Loading roster from the database…</p>}
           {rosterError && <p role="alert" className="rounded-lg border border-[var(--color-danger-border)] bg-[var(--color-danger-wash)] px-4 py-3 text-sm text-[var(--color-danger)]">{rosterError}</p>}
           <section className={`rounded-xl border p-3 shadow-sm sm:p-4 ${panelClass}`}>
@@ -322,14 +322,14 @@ export default function RosterListPage() {
                 <span>per page</span>
                 <span className="ml-2 tabular-nums">Showing {firstVisible} to {lastVisible} of {filteredEmployees.length}{filteredEmployees.length !== employeeRows.length ? ` filtered from ${employeeRows.length}` : ""}</span>
               </div>
-              <nav aria-label="Roster pages" className="flex items-center gap-1.5">
+              <nav aria-label="Roster pages" className="roster-pagination flex items-center gap-1.5">
                 <button type="button" aria-label="Previous page" disabled={activePage === 1} onClick={() => setCurrentPage(activePage - 1)} className="grid min-h-9 min-w-9 place-items-center rounded-md border border-[var(--color-rule)] hover:bg-[var(--color-paper-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft size={16} aria-hidden="true" /></button>
                 <span className="px-2 font-medium tabular-nums sm:hidden">Page {activePage} of {totalPages}</span>
                 <div className="hidden items-center gap-1.5 sm:flex">
                   {paginationItems(activePage, totalPages).map((item, index) => item === "ellipsis" ? (
                     <span key={`ellipsis-${index}`} aria-hidden="true" className="grid min-w-6 place-items-center">…</span>
                   ) : (
-                    <button key={item} type="button" aria-label={`Page ${item}`} aria-current={activePage === item ? "page" : undefined} onClick={() => setCurrentPage(item)} className={`min-h-9 min-w-9 rounded-md border px-2 font-medium tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] ${activePage === item ? "border-[var(--color-accent)] bg-[var(--color-accent)] text-[var(--color-accent-ink)]" : "border-[var(--color-rule)] hover:bg-[var(--color-paper-2)]"}`}>
+                    <button key={item} type="button" aria-label={`Page ${item}`} aria-current={activePage === item ? "page" : undefined} onClick={() => setCurrentPage(item)} className="min-h-9 min-w-9 rounded-md border border-[var(--color-rule)] px-2 font-medium tabular-nums hover:bg-[var(--color-paper-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]">
                       {item}
                     </button>
                   ))}
