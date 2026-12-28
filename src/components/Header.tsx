@@ -53,13 +53,13 @@ export default function Header({ initialDarkMode = false }: HeaderProps) {
   return (
     <header className="portal-header fixed inset-x-0 top-0 z-[300] flex h-[72px] items-center justify-between px-4 sm:h-[84px] sm:px-6 xl:px-8">
       <div className="flex items-center gap-3 sm:gap-4">
-        <div className="grid h-[45px] w-[45px] shrink-0 place-items-center overflow-hidden rounded-full bg-white text-[var(--color-brand-bright)] shadow-[0_4px_12px_var(--color-brand-tint)] sm:h-[57px] sm:w-[57px]">
+        <div className="portal-brand-logo shrink-0">
           <Image
-            src="/ctnp-logo.png"
+            src="/logo.png"
             alt="CTNP logo"
-            width={40}
-            height={40}
-            className="h-8 w-8 rounded-full sm:h-10 sm:w-10"
+            width={300}
+            height={138}
+            className="h-auto w-full object-contain"
           />
         </div>
         <div className="text-[15px] sm:text-xl">

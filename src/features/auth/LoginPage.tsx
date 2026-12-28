@@ -212,12 +212,12 @@ export default function LoginPage({ supabaseUrl, anonKey, initialError = "" }: L
         <div className="mx-auto flex min-h-full w-full max-w-[34rem] flex-col justify-center">
           <div className="mb-2 flex justify-center">
             <Image
-              src="/ctnp-logo.png"
+              src="/logo.png"
               alt="CTNP logo"
-              width={1080}
-              height={1080}
+              width={300}
+              height={138}
               priority
-              className="h-24 w-44 rounded-xl bg-white object-contain p-1"
+              className="h-auto w-48 max-w-full object-contain sm:w-56"
             />
           </div>
           <div className="mb-6 text-center lg:hidden">

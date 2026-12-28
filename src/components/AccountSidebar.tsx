@@ -46,7 +46,6 @@ function TrafficLightIcon({ size }: { size: number }) {
 
 /** Renders account navigation, highlights the active section, and exposes the responsive sidebar controls. */
 export default function AccountSidebar({
-  darkMode,
   collapsed = false,
   mobileOpen = false,
   onClose,
@@ -104,30 +103,30 @@ export default function AccountSidebar({
         className="account-sidebar fixed inset-y-0 left-0 z-40 hidden w-[220px] flex-col border-r px-4 py-5 lg:flex"
       >
         {hideHomeLink ? (
-          <div className="account-sidebar-brand flex min-h-11 items-center gap-3 rounded-lg px-2">
+          <div className="account-sidebar-brand flex min-h-11 flex-col items-center gap-2 rounded-lg px-2">
             <Image
-              src="/ctnp-logo.png"
+              src="/logo.png"
               alt="CTNP logo"
-              width={36}
-              height={36}
-              className="h-9 w-9 shrink-0 rounded-full object-cover object-center"
+              width={300}
+              height={138}
+              className="account-sidebar-logo h-auto w-full shrink-0 object-contain object-center"
             />
-            <span className="account-sidebar-label text-sm font-semibold">Operation System</span>
+            <span className="account-sidebar-label text-center text-sm font-semibold">Operation System</span>
           </div>
         ) : (
           <Link
             href="/dashboard"
             aria-label="Operations dashboard home"
-            className="account-sidebar-brand flex min-h-11 items-center gap-3 rounded-lg px-2"
+            className="account-sidebar-brand flex min-h-11 flex-col items-center gap-2 rounded-lg px-2"
           >
             <Image
-              src="/ctnp-logo.png"
+              src="/logo.png"
               alt="CTNP logo"
-              width={36}
-              height={36}
-              className="h-9 w-9 shrink-0 rounded-full object-cover object-center"
+              width={300}
+              height={138}
+              className="account-sidebar-logo h-auto w-full shrink-0 object-contain object-center"
             />
-            <span className="account-sidebar-label text-sm font-semibold">Operation System</span>
+            <span className="account-sidebar-label text-center text-sm font-semibold">Operation System</span>
           </Link>
         )}
         {!hideHomeLink && (
@@ -135,7 +134,7 @@ export default function AccountSidebar({
             href="/dashboard"
             aria-label="Operation System home"
             title="Operation System home"
-            className={`account-sidebar-main-link mt-5 flex items-center gap-2 px-2 text-[11px] font-semibold ${darkMode ? "text-[var(--color-muted-dark)]" : "text-[var(--color-muted-dim-4)]"}`}
+            className="account-sidebar-main-link mt-5 flex items-center gap-2 px-2 text-[11px] font-semibold"
           >
             <ArrowLeft size={16} /> <span className="account-sidebar-label">Operation System home</span>
           </Link>
@@ -148,13 +147,7 @@ export default function AccountSidebar({
             aria-label="Core Staffing"
             aria-current={isOverviewActive ? "page" : undefined}
             title="Core Staffing"
-            className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 ${
-              isOverviewActive
-                ? "bg-white/20 text-white"
-                : darkMode
-                  ? "text-[var(--color-ink-dark-2)] hover:bg-white/5"
-                  : "hover:bg-[var(--color-table-head-light)]"
-            }`}
+            className="account-sidebar-nav-link"
           >
             <Home size={18} /> <span className="account-sidebar-label">Core Staffing</span>
           </Link>
@@ -164,13 +157,7 @@ export default function AccountSidebar({
             aria-label="Separation Analysis"
             aria-current={isSeparationActive ? "page" : undefined}
             title="Separation Analysis"
-            className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 ${
-              isSeparationActive
-                ? "bg-white/20 text-white"
-                : darkMode
-                  ? "text-[var(--color-ink-dark-2)] hover:bg-white/5"
-                  : "hover:bg-[var(--color-table-head-light)]"
-            }`}
+            className="account-sidebar-nav-link"
           >
             <BarChart3 size={18} /> <span className="account-sidebar-label">Separation Analysis</span>
           </Link>
@@ -180,13 +167,7 @@ export default function AccountSidebar({
             aria-label="Traffic Lights"
             aria-current={isTrafficLightsActive ? "page" : undefined}
             title="Traffic Lights"
-            className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 ${
-              isTrafficLightsActive
-                ? "bg-white/20 text-white"
-                : darkMode
-                  ? "text-[var(--color-ink-dark-2)] hover:bg-white/5"
-                  : "hover:bg-[var(--color-table-head-light)]"
-            }`}
+            className="account-sidebar-nav-link"
           >
             <TrafficLightIcon size={18} /> <span className="account-sidebar-label">Traffic Lights</span>
           </Link>
@@ -196,13 +177,7 @@ export default function AccountSidebar({
             aria-label="Promotion & Offboarding"
             aria-current={isRosterActive ? "page" : undefined}
             title="Promotion & Offboarding"
-            className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 ${
-              isRosterActive
-                ? "bg-white/20 text-white"
-                : darkMode
-                  ? "text-[var(--color-ink-dark-2)] hover:bg-white/5"
-                  : "hover:bg-[var(--color-table-head-light)]"
-            }`}
+            className="account-sidebar-nav-link"
           >
             <UsersRound size={18} />
             <span className="account-sidebar-label">Promotion &amp; Offboarding</span>
@@ -213,7 +188,7 @@ export default function AccountSidebar({
             aria-label="Settings"
             aria-current={isSettingsActive ? "page" : undefined}
             title="Settings"
-            className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 ${isSettingsActive ? "bg-white/20 text-white" : darkMode ? "text-[var(--color-ink-dark-2)] hover:bg-white/10" : "text-white/90 hover:bg-white/10"}`}
+            className="account-sidebar-nav-link"
           >
             <Settings size={18} /> <span className="account-sidebar-label">Settings</span>
           </Link>

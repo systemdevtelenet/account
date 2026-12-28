@@ -95,20 +95,22 @@ html,
   background: linear-gradient(180deg, var(--color-nav-hover), var(--color-ai-cyan)) padding-box;
 }
 
+/* Dark palette matches the Quality project’s classic theme. */
 html[data-theme="dark"] {
-  --color-paper: #172338;
-  --color-paper-2: #1d2a40;
-  --color-paper-3: #273751;
-  --color-ink: #edf3fb;
-  --color-ink-2: #cad5e5;
-  --color-muted: #b1bfd3;
-  --color-rule: #3a4961;
-  --color-rule-dark: #3a4961;
-  --color-accent: #83b4dc;
-  --color-accent-ink: #101c2e;
-  --color-focus: #a7c9e8;
-  --color-dashboard-hero: #1b2940;
-  --color-dashboard-hero-ink: #edf3fb;
+  color-scheme: dark;
+  --color-paper: #1A1B1E;
+  --color-paper-2: #242529;
+  --color-paper-3: #2C2D31;
+  --color-ink: #E4E4E7;
+  --color-ink-2: #A1A3AA;
+  --color-muted: #9CA0A8;
+  --color-rule: #3B3C42;
+  --color-rule-dark: #3B3C42;
+  --color-accent: #5B9BD5;
+  --color-accent-ink: #0E1117;
+  --color-focus: #5B9BD5;
+  --color-dashboard-hero: #242529;
+  --color-dashboard-hero-ink: #E4E4E7;
   --color-traffic-okay: #4bd17b;
   --color-traffic-okay-bg: #173526;
   --color-traffic-okay-rule: #286343;
@@ -133,47 +135,92 @@ html[data-theme="dark"] {
   --color-traffic-none-bg: #283143;
   --color-traffic-none-rule: #485366;
   --color-traffic-none-ink: #e0e5ec;
-  --color-ai-surface: #111d31;
-  --color-ai-header: #0e192b;
-  --color-ai-well: #17263c;
-  --color-ai-line: #31435d;
-  --color-ai-accent: #82b7e2;
-  --color-ai-cyan: #4ad3e4;
+  --color-ai-surface: #242529;
+  --color-ai-header: #1E1F23;
+  --color-ai-well: #1A1B1E;
+  --color-ai-line: #3B3C42;
+  --color-ai-accent: #5B9BD5;
+  --color-ai-cyan: #6DB3E8;
   --color-ai-button: #2F6798;
   --color-ai-button-ink: #fff;
   --color-ai-glow: rgb(74 211 228 / 12%);
   --color-ai-scrim: rgb(0 0 0 / 76%);
-  --color-ai-user-bubble: #1b3550;
-  --color-ai-answer-bubble: #17263c;
-  --color-hero-soft-ink: #cad5e5;
-  --color-menu-paper: #1d2a40;
-  --color-status-well: #273751;
-  --color-nav-ink: #edf3fb;
-  --color-panel: #1b293e;
-  --color-panel-dark: #273751;
-  --color-night: #172338;
-  --color-night-panel: #1d2a40;
-  --color-header-paper: #101827;
-  --color-header-ink: #edf3fb;
-  --color-header-rule: #28354a;
-  --color-header-control: #18243a;
-  --color-header-control-rule: #34435a;
-  --color-header-muted: #b1bfd3;
-  --color-header-menu-ink: #edf3fb;
-  --color-header-menu-rule: #34435a;
+  --color-ai-user-bubble: #293C4E;
+  --color-ai-answer-bubble: #2C2D31;
+  --color-hero-soft-ink: #A1A3AA;
+  --color-menu-paper: #242529;
+  --color-status-well: #2C2D31;
+  --color-nav-ink: #0E1117;
+  --color-panel: #1A1B1E;
+  --color-panel-dark: #242529;
+  --color-night: #1A1B1E;
+  --color-night-panel: #242529;
+  --color-header-paper: #1E1F23;
+  --color-header-ink: #E4E4E7;
+  --color-header-rule: #3B3C42;
+  --color-header-control: #2C2D31;
+  --color-header-control-rule: #3B3C42;
+  --color-header-muted: #9CA0A8;
+  --color-header-menu-ink: #E4E4E7;
+  --color-header-menu-rule: #3B3C42;
   --color-header-shadow: none;
-  --color-menu-shadow: inset 0 0 0 1px #34435a;
+  --color-menu-shadow: inset 0 0 0 1px #3B3C42;
   --shadow-panel: none;
   --shadow-header: none;
-  --color-chart-primary: #83b5dd;
-  --color-chart-secondary: #ffbf69;
-  --color-chart-1: #22c4e6;
-  --color-chart-2: #ffc04d;
-  --color-chart-3: #fb7185;
-  --color-chart-4: #a78bfa;
-  --color-chart-5: #60a5fa;
-  --color-chart-6: #34d399;
+  --color-chart-primary: #5B9BD5;
+  --color-chart-secondary: #D4AF5A;
+  --color-chart-1: #5B9BD5;
+  --color-chart-2: #D4AF5A;
+  --color-chart-3: #F85149;
+  --color-chart-4: #6DB3E8;
+  --color-chart-5: #E0C06A;
+  --color-chart-6: #4ADE80;
   --color-account-switcher-scrim: rgb(0 0 0 / 72%);
+  --color-nav: #5B9BD5;
+  --color-nav-hover: #6DB3E8;
+  --color-dashboard-card: #242529;
+  --color-ink-dark: #E4E4E7;
+  --color-ink-dark-2: #E4E4E7;
+  --color-ink-dark-soft: #E4E4E7;
+  --color-ink-strong: #E4E4E7;
+  --color-ink-menu: #E4E4E7;
+  --color-muted-dark: #9CA0A8;
+  --color-muted-dark-soft: #A1A3AA;
+  --color-muted-dark-3: #A1A3AA;
+  --color-muted-2: #9CA0A8;
+  --color-muted-3: #9CA0A8;
+  --color-muted-dim-2: #9CA0A8;
+  --color-muted-dim-3: #9CA0A8;
+  --color-muted-table: #A1A3AA;
+  --color-rule-soft-dark: #3B3C42;
+  --color-rule-soft: #3B3C42;
+  --color-rule-soft-2: #3B3C42;
+  --color-rule-soft-3: #2C2D31;
+  --color-rule-card: #3B3C42;
+  --color-rule-table: #3B3C42;
+  --color-rule-menu: #3B3C42;
+  --color-rule-row: #2C2D31;
+  --color-rule-row-2: #2C2D31;
+  --color-control-paper: #2C2D31;
+  --color-table-head-dark: #1E1F23;
+  --color-table-head-light: #2C2D31;
+  --color-status-well-card: #2C2D31;
+  --color-status-well-soft: #2C2D31;
+  --color-status-well-bright: #34353A;
+  --color-notification-well: #242529;
+  --color-avatar-fallback: #1E1F23;
+  --color-positive: #4ADE80;
+  --color-positive-dark: #4ADE80;
+  --color-positive-bright: #4ADE80;
+  --color-negative: #F85149;
+  --color-negative-dark: #F85149;
+  --color-danger: #F85149;
+  --color-danger-bright: #F85149;
+  --color-danger-text: #F85149;
+  --color-warning: #D4AF5A;
+  --color-gold: #D4AF5A;
+  --color-error: #F85149;
+  --color-success: #4ADE80;
 }
 
 html,
@@ -520,6 +567,21 @@ a:active {
 }
 
 .portal-header {
+  /* Keep the main dashboard header in its light-mode palette. */
+  --color-nav: #2F6798;
+  --color-nav-ink: #f7f9fc;
+  --color-control-paper: #f5f8ff;
+  --color-night-soft: #101a39;
+  --color-avatar-fallback: #101a32;
+  --color-header-paper: #fbfcfe;
+  --color-header-rule: #dce4ed;
+  --color-menu-shadow: 0 8px 25px rgb(9 39 97 / 17%);
+  --color-header-control-rule: #d5e0ec;
+  --color-header-menu-ink: #17213b;
+  --color-header-menu-rule: #e2e8f0;
+  --color-header-muted: #687993;
+  --color-menu-paper: #fbfcfe;
+  --shadow-panel: 0 1px 2px rgb(23 35 67 / 5%);
   border-bottom: 1px solid color-mix(in srgb, var(--color-nav-ink) 16%, transparent);
   background-color: var(--color-nav);
   color: var(--color-nav-ink);
@@ -581,41 +643,24 @@ html[data-theme="dark"] .account-header > div:last-child > button:last-of-type {
   color: var(--color-header-ink);
 }
 
-html[data-theme="dark"] .account-header .account-menu,
-html[data-theme="dark"] .portal-header .account-menu {
+html[data-theme="dark"] .account-header .account-menu {
   border-color: var(--color-header-control-rule);
   background-color: var(--color-header-control);
   color: var(--color-header-ink);
   box-shadow: var(--color-menu-shadow);
 }
 
-html[data-theme="dark"] .account-header .account-menu small,
-html[data-theme="dark"] .portal-header .account-menu small {
+html[data-theme="dark"] .account-header .account-menu small {
   color: var(--color-header-muted);
 }
 
-html[data-theme="dark"] .account-header .account-menu hr,
-html[data-theme="dark"] .portal-header .account-menu hr {
+html[data-theme="dark"] .account-header .account-menu hr {
   border-color: var(--color-header-menu-rule);
 }
 
-html[data-theme="dark"] .account-header .account-menu button,
-html[data-theme="dark"] .portal-header .account-menu button {
+html[data-theme="dark"] .account-header .account-menu button {
   background-color: transparent;
   color: var(--color-header-menu-ink);
-}
-
-html[data-theme="dark"] .portal-header {
-  border-bottom-color: var(--color-header-rule);
-  background-color: var(--color-header-paper);
-  color: var(--color-header-ink);
-  box-shadow: var(--color-header-shadow);
-}
-
-html[data-theme="dark"] .portal-header button[aria-label^="Account menu"] {
-  border-color: var(--color-header-control-rule);
-  background-color: var(--color-header-control);
-  color: var(--color-header-ink);
 }
 
 .portal-header > div:first-child {
@@ -624,15 +669,13 @@ html[data-theme="dark"] .portal-header button[aria-label^="Account menu"] {
   font-weight: 600;
 }
 
-.portal-header > div:first-child > div:first-child {
-  width: 40px;
-  height: 40px;
-  border-radius: 9px;
+.portal-header .portal-brand-logo {
+  width: clamp(80px, 13vw, 104px);
 }
 
-.portal-header img {
-  width: 38px;
-  height: 38px;
+.portal-header .portal-brand-logo img {
+  width: 100%;
+  height: auto;
   object-fit: contain;
 }
 
@@ -674,7 +717,13 @@ html[data-theme="dark"] .portal-header button[aria-label^="Account menu"] {
 
 .dashboard-ai-trigger[data-account-scoped="true"] {
   right: 24px;
-  bottom: 24px;
+  bottom: 90px;
+}
+
+@media (min-width: 64rem) {
+  .dashboard-ai-trigger[data-account-scoped="true"] {
+    bottom: 24px;
+  }
 }
 
 .dashboard-ai-trigger:hover {
@@ -1511,7 +1560,7 @@ html[data-theme="dark"] .dashboard-quarter-card {
 }
 
 html[data-theme="dark"] .dashboard-account-card {
-  background: linear-gradient(145deg, var(--color-panel), color-mix(in srgb, var(--color-accent) 5%, var(--color-panel)));
+  background: var(--color-paper-2);
 }
 
 .dashboard-analytics-panel {
@@ -1595,25 +1644,73 @@ html:not([data-theme="dark"]) .dashboard-home .dashboard-account-card {
 }
 
 .account-sidebar {
-  border-color: color-mix(in srgb, var(--color-nav-ink) 20%, transparent);
+  border-right: 0;
   background-color: var(--color-nav);
   color: var(--color-nav-ink);
 }
 
-.account-sidebar a[aria-current="page"] {
-  background-color: color-mix(in srgb, var(--color-nav-ink) 18%, transparent);
+.account-sidebar .account-sidebar-main-link {
   color: var(--color-nav-ink);
 }
 
-.account-sidebar nav a {
+.account-sidebar nav {
+  margin-left: -4px;
+}
+
+.account-sidebar nav .account-sidebar-nav-link {
+  display: flex;
+  position: relative;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 22px 0 0 22px;
   font-size: 13px;
+  font-weight: 500;
   line-height: 1.35;
-  color: color-mix(in srgb, var(--color-nav-ink) 84%, transparent);
+  color: var(--color-nav-ink);
+  transition: color var(--dur-short), background-color var(--dur-short);
 }
 
-.account-sidebar nav a:hover {
-  background-color: color-mix(in srgb, var(--color-nav-ink) 12%, transparent);
-  color: var(--color-nav-ink);
+.account-sidebar-nav-link > svg {
+  flex-shrink: 0;
+}
+
+.account-sidebar nav .account-sidebar-nav-link:hover {
+  background-color: var(--color-nav-hover);
+}
+
+.account-sidebar nav .account-sidebar-nav-link[aria-current="page"] {
+  z-index: 1;
+  margin-right: -16px;
+  padding-right: 28px;
+  background-color: var(--color-panel);
+  color: var(--color-ink);
+}
+
+.account-sidebar-nav-link[aria-current="page"] > svg {
+  color: var(--color-nav);
+}
+
+/* The outer corners join the selected row to the content surface. */
+.account-sidebar-nav-link[aria-current="page"]::before,
+.account-sidebar-nav-link[aria-current="page"]::after {
+  position: absolute;
+  right: 0;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+  content: "";
+}
+
+.account-sidebar-nav-link[aria-current="page"]::before {
+  top: -20px;
+  background: radial-gradient(circle at top left, transparent 20px, var(--color-panel) 20.5px);
+}
+
+.account-sidebar-nav-link[aria-current="page"]::after {
+  bottom: -20px;
+  background: radial-gradient(circle at bottom left, transparent 20px, var(--color-panel) 20.5px);
 }
 
 .account-sidebar > div:last-child {
@@ -2132,11 +2229,7 @@ html:not([data-theme="dark"]) .dashboard-home .dashboard-account-card {
 .traffic-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 
 html[data-theme="dark"] .traffic-lights-page {
-  --color-dashboard-card: #1d2a40;
-  --color-paper-2: #273751;
-  --color-ink-deep: #edf3fb;
-  --color-muted-dim-3: #aabbd5;
-  --color-rule-row: #34445d;
+  --color-ink-deep: var(--color-ink);
   color: var(--color-ink-dark);
 }
 
@@ -2149,10 +2242,7 @@ html[data-theme="dark"] .traffic-table tbody tr:hover td { background-color: col
 
 /* Status menus render in a body portal, so give them explicit dark surfaces. */
 html[data-theme="dark"] .traffic-status-menu {
-  --color-dashboard-card: #1d2a40;
-  --color-rule: #3a4961;
-  --color-ink: #edf3fb;
-  --color-ink-deep: #edf3fb;
+  --color-ink-deep: var(--color-ink);
 }
 
 @media (max-width: 760px) {
@@ -2250,12 +2340,29 @@ html[data-theme="dark"] .traffic-status-menu {
     padding-inline: 0;
   }
 
+  .account-screen[data-sidebar-collapsed="true"] .account-sidebar-logo {
+    max-width: 48px;
+  }
+
+  .account-screen[data-sidebar-collapsed="true"] .account-sidebar nav {
+    margin-left: 0;
+  }
+
+  .account-screen[data-sidebar-collapsed="true"] .account-sidebar-nav-link[aria-current="page"] {
+    margin-right: calc(-1 * var(--space-xs));
+    padding-right: var(--space-xs);
+  }
+
   .account-screen[data-sidebar-collapsed="true"] .account-sidebar-main-link,
   .account-screen[data-sidebar-collapsed="true"] .account-sidebar nav a {
     justify-content: center;
     gap: 0;
     padding-inline: 0;
   }
+}
+
+.account-sidebar-logo {
+  max-width: 120px;
 }
 
 .account-sidebar-label {
@@ -2285,7 +2392,7 @@ html[data-theme="dark"] .traffic-status-menu {
     flex-direction: column;
     overflow-y: auto;
     padding: var(--space-lg) var(--space-md);
-    border-right: 1px solid var(--color-rule);
+    border-right: 0;
     box-shadow: var(--shadow-header);
   }
 
@@ -2622,4 +2729,29 @@ html[data-theme="dark"] .traffic-status-menu {
   .feedback-modal-icon {
     animation: none;
   }
+}
+
+/* Leave room beneath the roster footer for the assistant and mobile navigation. */
+.account-screen .roster-content {
+  padding-bottom: 160px;
+}
+
+.roster-pagination button[aria-current="page"] {
+  border-color: var(--color-nav);
+  background-color: var(--color-nav);
+  color: var(--color-nav-ink);
+}
+
+@media (min-width: 64rem) {
+  .account-screen .roster-content {
+    padding-bottom: 104px;
+  }
+}
+
+html[data-theme="dark"] .account-sidebar-profile button {
+  color: var(--color-nav-ink);
+}
+
+html[data-theme="dark"] .account-sidebar-profile p:last-child {
+  color: var(--color-nav-ink);
 }
